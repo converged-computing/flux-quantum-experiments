@@ -54,7 +54,9 @@ before running this one.
   records whatever the account allows (and says so in the scout log).
 - Credentials are read by the backends as the submitting user, nothing is
   configured system-wide: AWS credentials for braket, `IONQ_API_KEY` for
-  ionq, the QRMI/IBM variables for ibm (see the flux-quantum README).
+  ionq, the four `<resource>_QRMI_IBM_QCS_*` variables for ibm (`QRS` on
+  qrmi installs that predate the quantum-compute-service rename; the submit
+  refusal names the exact spelling the installed qrmi reads).
 - The ibm step needs `pip install 'qrmi[ibm]'` (python 3.11+) wherever the
   classical job runs: the circuit is transpiled client side against the
   target QRMI hands over, because IBM takes only ISA circuits. Keep the

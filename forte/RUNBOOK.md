@@ -135,7 +135,9 @@ not performance. See `../vendors/README.md` for the row format.
 
 ```bash
 # credentials as the submitting user: AWS (already there for braket),
-# IONQ_API_KEY, and the four <resource>_QRMI_IBM_QRS_* variables for ibm.
+# IONQ_API_KEY, and the four <resource>_QRMI_IBM_QCS_* variables for ibm
+# (QRS on qrmi installs that predate the quantum-compute-service rename;
+# a wrong spelling is named exactly in the submit refusal).
 # The ibm step also needs: pip install 'qrmi[ibm]'   (python 3.11+)
 cd /opt/flux-quantum-experiments/vendors
 bash run.sh                                        # free mock rehearsal first
