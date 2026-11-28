@@ -238,6 +238,11 @@ def chain_summary(chain, tasks, started, ended):
 
 
 def write(record, out=RECORD):
+    # inside a flux pair the classical can land on any rank, where the
+    # directory the submit side named may not exist yet
+    parent = os.path.dirname(os.path.abspath(out))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     with open(out, "a") as f:
         f.write(json.dumps(record) + "\n")
     T.say("recorded to {}".format(out))

@@ -33,6 +33,14 @@ Knobs: `STEPS` (default 1), `SHOTS` (100), `QUBITS` (6), and `MAX_USD`
 after the session was already paid for. On mock the classical stays the
 2-second sleep (there is no qemcmc path for it).
 
+The classical can land on any rank, so `results/qemcmc-<vendor>.jsonl` is
+written on whichever node ran it. When collecting evidence, gather from
+every rank:
+
+```bash
+flux exec -r all sh -c "cat $PWD/results/qemcmc-*.jsonl 2>/dev/null" > all-steps.jsonl
+```
+
 ## The two-doors comparison (optional, costs real money)
 
 IonQ Forte-1 is reachable directly and through Braket. The same pair
