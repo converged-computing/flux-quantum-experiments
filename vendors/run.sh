@@ -124,7 +124,17 @@ rc=0
 for v in $VENDORS; do
     case "$v" in
     mock) dev="" ;;
-    braket) dev="${BRAKET_DEVICE:-}" ;;   # backend default is the SV1 simulator
+    braket)
+        dev="${BRAKET_DEVICE:-}"
+        # an IAM role carries credentials but no region, and the plugin's
+        # availability probe needs one: take it from the device ARN, else
+        # us-east-1 (where SV1, the backend default, answers)
+        if [ -z "${AWS_DEFAULT_REGION:-}" ] && [ -z "${AWS_REGION:-}" ]; then
+            AWS_DEFAULT_REGION=$(echo "$dev" | cut -d: -f4)
+            export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
+            say "braket: AWS_DEFAULT_REGION unset, using $AWS_DEFAULT_REGION"
+        fi
+        ;;
     ionq) dev="${IONQ_DEVICE:-}" ;;
     ibm) dev="${IBM_DEVICE:-}" ;;
     *) say "unknown vendor $v, skipping"; continue ;;
