@@ -91,10 +91,11 @@ one_pair() { # vendor device-or-empty
     # (default 900s), which would drop the token under a patient step
     [ "$v" != mock ] && devargs+=(--quantum-hold-max "$STEP_TIMEOUT")
     local err t0 scout main payload
-    # a closed device would still take the scout's hold (a Braket hybrid job
-    # starts and says ready whatever the QPU is doing) and then refuse the
-    # task, so ask first - about the device the payload will use, which for
-    # braket with no device named is SV1. FORCE=1 submits anyway.
+    # ask first, about the device the payload will use, which for braket with
+    # no device named is SV1. FORCE=1 submits anyway. An OFFLINE braket device
+    # refuses CreateJob outright (DeviceOfflineException, C8 on Forte-1), so
+    # that case is free either way; the gate is here for the clearer message
+    # and because a device inside its execution window can still be OFFLINE.
     local gatedev="$dev"
     [ "$v" = braket ] && [ -z "$gatedev" ] && gatedev="$BRAKET_SV1"
     if [ "$v" != mock ] && [ "${FORCE:-0}" != 1 ]; then

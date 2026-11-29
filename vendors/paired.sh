@@ -95,15 +95,18 @@ fi
 
 mkdir -p "$RES"
 
-# A Braket hybrid job starts and reports ready whatever the QPU is doing, so
-# the hold bills from the moment it starts while every task sits queued
-# behind an idle machine. Ask the device first, and believe the stricter of
-# the two answers it gives: qemcmc's `open` comes from the declared execution
-# windows, and a device can be inside its window and still report OFFLINE
-# (unplanned maintenance, a calibration pause). C7's Forte-Enterprise-1 row
-# is what that costs: one step, 7,425 s of turnaround, hold billing
-# throughout. WAIT_ONLINE=<seconds> polls instead of giving up, which is how
-# to catch a narrow window unattended.
+# Ask the device first, and believe the stricter of the two answers it gives.
+# qemcmc's `open` comes from the declared execution windows, and a device can
+# be inside its window and still report OFFLINE: C8 hit exactly that on
+# Forte-1 and CreateJob refused with DeviceOfflineException. That refusal is
+# free and immediate, so an OFFLINE device costs nothing but a wasted
+# submission - the expensive case is the opposite one, a device reporting
+# ONLINE whose queue is not moving, where the hold is created and bills while
+# the task waits (C7's Forte-Enterprise-1 row: one step, 7,425 s). Neither
+# the window nor the status can see that one, which is what MAX_USD and the
+# task timeout are for. WAIT_ONLINE=<seconds> polls instead of giving up:
+# Forte-1 is normally ONLINE around the clock, so an OFFLINE reading is an
+# outage to wait out rather than a window to schedule around.
 taking_work() {
     local state rc
     state=$(python3 "$Q" status --path "$VENDOR" --device "$DEVICE" 2>&1); rc=$?

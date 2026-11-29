@@ -342,11 +342,13 @@ def cmd_run(args):
     record = base_record(args, model)
     record["estimate"] = e
     record["device_before"] = path.device_state()
-    # A Braket hybrid-job hold starts and says ready whatever the QPU is
-    # doing, and only the first task submission would fail, after the hold
-    # was paid for. So refuse a device that says it is closed, before any
-    # of that. open is None when the service could not be asked - proceed
-    # then, the submission itself will say.
+    # Refuse a device that says it is closed before opening a hold against
+    # it. An OFFLINE braket device refuses CreateJob itself, free and
+    # immediately (DeviceOfflineException, C8 on Forte-1), so this gate is
+    # not what stands between us and a wasted hold there. It matters for the
+    # cases the vendor accepts and then sits on, and `open` is the only
+    # warning available before money moves. open is None when the service
+    # could not be asked - proceed then, the submission itself will say.
     if record["device_before"].get("open") is False and not args.force:
         T.say(
             "the device is not taking work: {}".format(
