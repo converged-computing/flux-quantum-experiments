@@ -103,7 +103,11 @@ one_pair() { # vendor device-or-empty
         export FLUX_QUANTUM_MOCK=1 FLUX_QUANTUM_MOCK_QUEUE=20 \
                FLUX_QUANTUM_MOCK_SERVICE_TIME=0.1 FLUX_QUANTUM_MOCK_BASE_OVERHEAD=2
     fi
+    # exit-timeout=none: rank 0 runs the whole step while the other ranks
+    # exit at once, and the shell's default 30s exit-timeout would kill the
+    # job mid-task (it killed an ionq step 36.9s in, task paid and queued)
     scout=$(flux submit --quantum-vendor "$v" "${devargs[@]}" -n"$SIZE" \
+        -o exit-timeout=none \
         -- sh -c "$payload" 2>"$err")
     main=$(grep -oE 'held classical job [0-9]+' "$err" | awk '{print $NF}')
     [ -z "$main" ] && { say "$v: no held classical job"; cat "$err" >&2; rm -f "$err"; return 1; }
