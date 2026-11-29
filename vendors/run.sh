@@ -30,16 +30,18 @@ cd "$(dirname "$0")"
 VENDORS="${VENDORS:-mock}"
 SIZE="${SIZE:-2}"
 WORK="${WORK:-2}"
-TIMEOUT="${TIMEOUT:-2400}"
 OUT="${OUT:-results/pairs.csv}"
 STEPS="${STEPS:-1}"
 SHOTS="${SHOTS:-100}"
 QUBITS="${QUBITS:-6}"
 MAX_USD="${MAX_USD:-30}"
-# per task: a real queue serves tasks at minutes each, and qemcmc's own 600s
-# default gave up on Forte at position 2. Keep TIMEOUT (the pair wait, below)
-# comfortably above STEPS x this.
-STEP_TIMEOUT="${STEP_TIMEOUT:-1500}"
+# The pair is patient: waiting in a vendor queue is free on ionq and ibm and
+# $0.115/hour of hold instance on braket, and the cluster cores the pair
+# holds are our own. A day per task, before qemcmc cancels the task
+# (unbilled) and gives up; the pair wait and the braket hold's own deadline
+# follow from it.
+STEP_TIMEOUT="${STEP_TIMEOUT:-86400}"
+TIMEOUT="${TIMEOUT:-$((STEPS * STEP_TIMEOUT + 3600))}"
 FORTE="$(cd ../forte && pwd)"
 # the scout's braket backend defaults to SV1; qemcmc's path defaults to
 # Forte-1, so the payload always names the device the scout actually used
@@ -85,6 +87,9 @@ ${qdev:+--device '$qdev'} --out '$PWD/results/qemcmc-$v.jsonl'"
 one_pair() { # vendor device-or-empty
     local v="$1" dev="$2" devargs=() to=0
     [ -n "$dev" ] && devargs=(--quantum-device "$dev")
+    # the braket hold container gives itself up after --quantum-hold-max
+    # (default 900s), which would drop the token under a patient step
+    [ "$v" != mock ] && devargs+=(--quantum-hold-max "$STEP_TIMEOUT")
     local err t0 scout main payload
     # a closed device would still take the scout's hold (a Braket hybrid job
     # starts and says ready whatever the QPU is doing) and then refuse the
