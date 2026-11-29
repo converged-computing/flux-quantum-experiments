@@ -95,13 +95,37 @@ fi
 
 mkdir -p "$RES"
 
-# A Braket hybrid job starts and reports ready whatever the QPU is doing, and
-# only the first task submission fails, after the hold was paid for. Ask the
-# device first.
-if ! python3 "$Q" status --path "$VENDOR" --device "$DEVICE" >&2; then
-    say "the device is not taking work (status above). wait for its execution"
-    say "window, or FORCE=1 to submit anyway"
-    [ "${FORCE:-0}" = 1 ] || exit 3
+# A Braket hybrid job starts and reports ready whatever the QPU is doing, so
+# the hold bills from the moment it starts while every task sits queued
+# behind an idle machine. Ask the device first, and believe the stricter of
+# the two answers it gives: qemcmc's `open` comes from the declared execution
+# windows, and a device can be inside its window and still report OFFLINE
+# (unplanned maintenance, a calibration pause). C7's Forte-Enterprise-1 row
+# is what that costs: one step, 7,425 s of turnaround, hold billing
+# throughout. WAIT_ONLINE=<seconds> polls instead of giving up, which is how
+# to catch a narrow window unattended.
+taking_work() {
+    local state rc
+    state=$(python3 "$Q" status --path "$VENDOR" --device "$DEVICE" 2>&1); rc=$?
+    echo "$state" >&2
+    [ "$rc" = 0 ] || return 1
+    echo "$state" | grep -qE '"status": *"(ONLINE|available)"'
+}
+if ! taking_work; then
+    waited=0
+    while [ "$waited" -lt "${WAIT_ONLINE:-0}" ]; do
+        say "not taking work; waiting (${waited}s of ${WAIT_ONLINE}s)"
+        sleep 60; waited=$((waited + 60))
+        taking_work && break
+    done
+    if ! taking_work; then
+        say "the device is not taking work (status above). the execution"
+        say "window may be open while the service reports OFFLINE: paying for"
+        say "a hold now means paying it while the tasks queue. wait for"
+        say "ONLINE, set WAIT_ONLINE=<seconds> to poll, or FORCE=1 to submit"
+        say "anyway."
+        [ "${FORCE:-0}" = 1 ] || exit 3
+    fi
 fi
 
 say "cost of one arm:"

@@ -90,7 +90,7 @@ which is the real-world comparison; the control separates them.
 
 Knobs: `SIZE` (8), `STEPS` (5), `SHOTS` (100), `QUBITS` (6), `FILLERS` (3),
 `MAX_USD` (80, per arm), `TRIALS` (1), `ORDER`, `WALL` (180m),
-`TASK_TIMEOUT` (3600). At $8.30 a task, `TRIALS=1` is deliberate: this is a
+`TASK_TIMEOUT` (3600), `WAIT_ONLINE` (0, seconds to poll for ONLINE). At $8.30 a task, `TRIALS=1` is deliberate: this is a
 paired demonstration, not a sample.
 
 Results land in `results/paired/`: `pairs.csv` (raw eventlog timestamps, one
