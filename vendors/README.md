@@ -56,6 +56,57 @@ Compare `vendor_wait_s` against what `../queues/` was advertising for each
 door at that minute. Check both vendors' pricing for a single session
 before running this one.
 
+## paired.sh - the scheduling comparison on real hardware (costs real money)
+
+`run.sh` answers "does the handoff work". `paired.sh` answers "does
+coscheduling save anything when the queue is real" - the claim
+`../busyness/` makes statistically against a replayed distribution, made
+once against hardware. Two arms, same circuit, same contention, same
+allocation size:
+
+| arm | what is submitted | who waits on the vendor |
+|---|---|---|
+| `baseline` | `flux submit -n$SIZE` running `qemcmc --arm baseline` | the job itself, holding all `$SIZE` cores |
+| `coscheduled` | `flux submit --quantum-vendor` running `qemcmc --arm classical` | a one-core scout; the classical job is held and consumes nothing |
+
+```bash
+YES=1 bash paired.sh                      # braket -> Forte-1, 5 steps, 8 cores
+YES=1 STEPS=3 FILLERS=0 bash paired.sh    # cheaper, rides the natural queue
+YES=1 CONTROL=1 bash paired.sh            # the priority-only control
+```
+
+Without `YES=1` it prints the per-arm cost estimate and exits having
+submitted nothing. It refuses to start if `FLUX_QUANTUM_MOCK` is set, since
+a dry run would finish, look healthy and measure nothing. It asks the device
+whether it is open before paying for a hold, because a Braket hybrid job
+starts and reports ready whatever the QPU is doing. Rows already in
+`results/paired/pairs.csv` are never re-run, so an interrupted campaign
+resumes without paying twice.
+
+`CONTROL=1` gives the baseline arm a hold of its own (`qemcmc --arm
+coschedule`), so both arms hold the device the same way and differ only in
+who holds the cores. The default pairing measures both effects together,
+which is the real-world comparison; the control separates them.
+
+Knobs: `SIZE` (8), `STEPS` (5), `SHOTS` (100), `QUBITS` (6), `FILLERS` (3),
+`MAX_USD` (80, per arm), `TRIALS` (1), `ORDER`, `WALL` (180m),
+`TASK_TIMEOUT` (3600). At $8.30 a task, `TRIALS=1` is deliberate: this is a
+paired demonstration, not a sample.
+
+Results land in `results/paired/`: `pairs.csv` (raw eventlog timestamps, one
+row per arm per trial), one `.eventlog` and `.log` per job, and the chains'
+own records gathered from every rank into `chain-gathered.jsonl`.
+`scripts/analyze-paired.py` derives core-seconds held per arm, the vendor
+wait, the release latency, and the per-trial saving; given the gathered
+records it also prints each task's queue position and the device's
+normal/priority counts, which is how you tell from outside whether the
+hold's token did anything.
+
+```bash
+python3 scripts/analyze-paired.py results/paired/pairs.csv \
+    results/paired/chain-gathered.jsonl
+```
+
 ## Notes
 
 - IBM sessions are a paid-plan feature; with an open-plan token the ibm row
