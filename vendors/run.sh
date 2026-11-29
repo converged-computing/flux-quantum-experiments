@@ -81,6 +81,20 @@ one_pair() { # vendor device-or-empty
     local v="$1" dev="$2" devargs=() to=0
     [ -n "$dev" ] && devargs=(--quantum-device "$dev")
     local err t0 scout main payload
+    # a closed device would still take the scout's hold (a Braket hybrid job
+    # starts and says ready whatever the QPU is doing) and then refuse the
+    # task, so ask first - about the device the payload will use, which for
+    # braket with no device named is SV1. FORCE=1 submits anyway.
+    local gatedev="$dev"
+    [ "$v" = braket ] && [ -z "$gatedev" ] && gatedev="$BRAKET_SV1"
+    if [ "$v" != mock ] && [ "${FORCE:-0}" != 1 ]; then
+        if ! python3 "$FORTE/qemcmc.py" status --path "$v" \
+                ${gatedev:+--device "$gatedev"} >&2; then
+            say "$v: the device is not taking work (status above); wait for"
+            say "$v: its execution window, or FORCE=1 to submit anyway"
+            return 1
+        fi
+    fi
     err=$(mktemp)
     t0=$(date +%s.%N)
     payload=$(payload_for "$v" "$dev")

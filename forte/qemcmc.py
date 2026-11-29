@@ -311,6 +311,16 @@ def cmd_estimate(args):
     T.say(json.dumps(e, indent=2))
 
 
+def cmd_status(args):
+    """Ask the service whether the device is taking work. Exit 0 when it is
+    (or when the service cannot be asked - the submission will say), 3 when
+    it says it is closed."""
+    path = P.make_path(args.path, args.device, args.hold, args.allow_ionq_session)
+    state = path.device_state()
+    T.say(json.dumps(state, indent=2))
+    return 3 if state.get("open") is False else 0
+
+
 def cmd_run(args):
     path = P.make_path(args.path, args.device, args.hold, args.allow_ionq_session)
     e = estimate(
@@ -328,6 +338,19 @@ def cmd_run(args):
     record = base_record(args, model)
     record["estimate"] = e
     record["device_before"] = path.device_state()
+    # A Braket hybrid-job hold starts and says ready whatever the QPU is
+    # doing, and only the first task submission would fail, after the hold
+    # was paid for. So refuse a device that says it is closed, before any
+    # of that. open is None when the service could not be asked - proceed
+    # then, the submission itself will say.
+    if record["device_before"].get("open") is False and not args.force:
+        T.say(
+            "the device is not taking work: {}".format(
+                json.dumps(record["device_before"])
+            )
+        )
+        T.say("wait for its execution window, or pass --force")
+        return 3
 
     hold = None
     credential = None
@@ -426,6 +449,11 @@ def vendor(sub):
     sub.add_argument("--max-usd", type=float, default=25.0)
     sub.add_argument("--msb", action="store_true", help="flip result bit order")
     sub.add_argument("--yes", action="store_true")
+    sub.add_argument(
+        "--force",
+        action="store_true",
+        help="run even when the device reports itself closed",
+    )
 
 
 def main(argv=None):
@@ -440,6 +468,11 @@ def main(argv=None):
     common(est)
     vendor(est)
     est.set_defaults(fn=cmd_estimate)
+
+    status = subs.add_parser("status", help="is the device taking work")
+    common(status)
+    vendor(status)
+    status.set_defaults(fn=cmd_status)
 
     run = subs.add_parser("run", help="the chain through a vendor")
     common(run)
