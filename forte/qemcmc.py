@@ -127,6 +127,10 @@ class VendorSampler(object):
         record = T.task_record(view, submitted_at, submit_latency)
         self.tasks.append(record)
         if str(view.get("status", "")).upper() not in ("COMPLETED",):
+            if not view.get("terminal"):
+                # the chain is abandoning this step, and a task left queued
+                # executes and bills later with nobody to read it
+                record["cancelled"] = self.path.cancel(task_id)
             raise RuntimeError(
                 "step {} task {} ended {}".format(
                     meta["step"], T.short(task_id), view.get("status")

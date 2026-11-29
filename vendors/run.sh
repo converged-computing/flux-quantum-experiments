@@ -30,12 +30,16 @@ cd "$(dirname "$0")"
 VENDORS="${VENDORS:-mock}"
 SIZE="${SIZE:-2}"
 WORK="${WORK:-2}"
-TIMEOUT="${TIMEOUT:-1800}"
+TIMEOUT="${TIMEOUT:-2400}"
 OUT="${OUT:-results/pairs.csv}"
 STEPS="${STEPS:-1}"
 SHOTS="${SHOTS:-100}"
 QUBITS="${QUBITS:-6}"
 MAX_USD="${MAX_USD:-30}"
+# per task: a real queue serves tasks at minutes each, and qemcmc's own 600s
+# default gave up on Forte at position 2. Keep TIMEOUT (the pair wait, below)
+# comfortably above STEPS x this.
+STEP_TIMEOUT="${STEP_TIMEOUT:-1500}"
 FORTE="$(cd ../forte && pwd)"
 # the scout's braket backend defaults to SV1; qemcmc's path defaults to
 # Forte-1, so the payload always names the device the scout actually used
@@ -69,6 +73,7 @@ payload_for() { # vendor device-or-empty -> the classical job's sh -c payload
         echo "echo got \${QUANTUM_SESSION_ID:-nothing}; \
 exec python3 '$FORTE/qemcmc.py' run --path $v --arm classical \
 --steps $STEPS --shots $SHOTS --qubits $QUBITS --max-usd $MAX_USD \
+--timeout $STEP_TIMEOUT \
 ${qdev:+--device '$qdev'} --out '$PWD/results/qemcmc-$v.jsonl'"
         ;;
     *)  # no qemcmc path for mock; the handoff itself is the row
