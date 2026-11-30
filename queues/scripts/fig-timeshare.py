@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """The summary figure: how each machine spent the run, as a share of time.
 
-    ./fig-timeshare.py ../results/distribution.json --tikz ../plots/timeshare.tex
+    ./fig-timeshare.py ../results/distribution.json \\
+        --tikz ../plots/timeshare.tex --svg ../plots/timeshare.svg
+    ./fig-timeshare.py ../results/distribution.json --all --svg ../plots/timeshare-all.svg
 
 A CCDF answers "how often was it at least this deep", which needs a log axis
 and a reader willing to do arithmetic. This answers "what fraction of the
 time was it empty, and what fraction deeply queued", which is one bar per
 machine and no arithmetic at all.
 
-Bands are absolute, not per-device quantiles, so the bars are comparable
-within a measure. The three vendors publish different measures and each
-vendor group carries its own thresholds:
+Rows are sorted by how often the queue was empty, so the spread across
+machines is the first thing visible. By default only the machines the paper
+argues about are drawn, which keeps the figure inside half a column; --all
+draws every device, for the plots page and the released dataset.
+
+Bands are absolute, not per-device quantiles, so bars are comparable within
+a measure. The three vendors publish different measures:
 
     braket  tasks waiting       0 | 1-9   | 10-99  | >=100
     ibm     pending jobs        0 | 1-9   | 10-99  | >=100
@@ -33,15 +39,25 @@ BANDS = ["empty", "short", "long", "very long"]
 FILL = ["EDF2F7", "C6DBEF", "6BAED6", "08519C"]
 TEXT = ["000000", "000000", "000000", "FFFFFF"]
 
-# vendor -> (label, measure, thresholds, tick labels for the group header)
-GROUPS = [
-    ("braket", "Braket", "tasks waiting", [0, 10, 100], "0 / 1--9 / 10--99 / $\\geq$100"),
-    ("ibm", "IBM", "pending jobs", [0, 10, 100], "0 / 1--9 / 10--99 / $\\geq$100"),
-    ("ionq", "IonQ", "average queue time", [0, 3600, 43200],
-     "0 / $<$1\\,h / 1--12\\,h / $\\geq$12\\,h"),
+# vendor -> (band thresholds in the vendor's own measure, measure name)
+MEASURE = {
+    "braket": ([0, 10, 100], "tasks waiting"),
+    "ibm": ([0, 10, 100], "pending jobs"),
+    "ionq": ([0, 3600, 43200], "average queue time"),
+}
+# The machines the Results text argues about: the two extremes of idleness,
+# the device the contention attempts ran against, the two IBM machines that
+# carry the median-against-tail point, and Forte-1 through both doors.
+DEFAULT = [
+    "braket:.*Forte-Enterprise-1",
+    "braket:.*Cepheus",
+    "braket:.*Forte-1$",
+    "ibm:ibm_marrakesh",
+    "ibm:ibm_phoenix",
+    "ionq:qpu.forte-1",
 ]
-# IonQ's enterprise field never changed over the run, so its bar is a frozen
-# value and not an observation of variation. Marked, not hidden.
+# IonQ's enterprise field never changed over the run, so that bar would be a
+# frozen value and not an observation of variation. Marked wherever drawn.
 FROZEN = {("ionq", "forte-enterprise-1")}
 
 
@@ -65,7 +81,7 @@ def shares(values, cuts):
 
 
 def short(key):
-    """The device name, minus the vendor prefix its group header carries."""
+    """The device name, minus the prefix the vendor tag already carries."""
     name = key.split("/")[-1] if "/" in key else key.split(":", 1)[-1]
     for prefix in ("ibm_", "qpu."):
         if name.startswith(prefix):
@@ -73,47 +89,48 @@ def short(key):
     return name
 
 
-def rows(dist):
-    """One row per device, grouped by vendor, each group sorted by empty."""
+def rows(dist, keep=None):
+    """One row per device, sorted by how often the queue was empty."""
+    import re
+
     out = []
-    for vendor, label, measure, cuts, legend in GROUPS:
-        group = []
-        for key, rec in dist["devices"].items():
-            if not key.startswith(vendor + ":"):
-                continue
-            values = rec["values"]
-            group.append({
-                "vendor": vendor,
-                "device": short(key),
-                "n": len(values),
-                "shares": shares(values, cuts),
-                "p50": quantile(values, 0.5),
-                "p90": quantile(values, 0.9),
-                "max": max(values),
-                "frozen": (vendor, short(key)) in FROZEN,
-            })
-        group.sort(key=lambda r: -r["shares"][0])
-        out.append((label, measure, legend, group))
+    for key, rec in dist["devices"].items():
+        vendor = key.split(":", 1)[0]
+        if keep and not any(re.search(p, key) for p in keep):
+            continue
+        cuts, _measure = MEASURE[vendor]
+        values = rec["values"]
+        name = short(key)
+        out.append({
+            "vendor": vendor,
+            "device": name,
+            "label": "{}/{}".format(vendor, name),
+            "n": len(values),
+            "shares": shares(values, cuts),
+            "p50": quantile(values, 0.5),
+            "max": max(values),
+            "frozen": (vendor, name) in FROZEN,
+        })
+    out.sort(key=lambda r: -r["shares"][0])
     return out
 
 
-def human(v, vendor):
+def human(v, vendor, tex=True):
     """IonQ's seconds read as hours; counts read as counts."""
     if vendor == "ionq":
-        return "{:.1f}\\,h".format(v / 3600.0) if v else "0"
+        thin = "\\," if tex else ""
+        return "{:.1f}{}h".format(v / 3600.0, thin) if v else "0"
     return "{:,}".format(int(v))
 
 
-# layout, centimetres, sized for one IEEE column (8.6 cm) so the figure does
-# not have to span both. The bar is the data and gets most of the width; the
-# two numbers that earn their place are the median and the maximum.
-LABEL_X = 1.75         # device labels end here, right aligned
-BAR_X = 1.83           # bars start here
-BAR_W = 4.50
-COL = [7.32, 8.56]     # median, max, right aligned
-ROW_H = 0.33
+# layout, centimetres: one IEEE column wide, half a column tall
+LABEL_X = 2.08         # device labels end here, right aligned
+BAR_X = 2.16
+BAR_W = 4.20
+COL = [7.30, 8.56]     # median, max, right aligned
+ROW_H = 0.32
 BAR_H = 0.23
-HEAD_H = 0.40
+LEGEND_H = 0.40
 
 
 def tikz(table):
@@ -127,107 +144,89 @@ def tikz(table):
         a("\\definecolor{bandtext%d}{HTML}{%s}" % (i, TEXT[i]))
 
     y = 0.0
-    # legend
     x = BAR_X
     for i, name in enumerate(BANDS):
-        a("\\fill[band%d] (%.2f,%.2f) rectangle ++(0.30,0.22);" % (i, x, y - 0.17))
-        a("\\draw[gray!50,line width=0.2pt] (%.2f,%.2f) rectangle ++(0.30,0.22);"
-          % (x, y - 0.17))
-        a("\\node[anchor=west,inner sep=1pt] at (%.2f,%.2f) {%s};"
-          % (x + 0.38, y - 0.06, name))
-        x += 1.12
-    for j, label in enumerate(["median", "max"]):
-        a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {\\itshape %s};"
+        a("\\fill[band%d] (%.2f,%.2f) rectangle ++(0.26,0.19);" % (i, x, y - 0.15))
+        a("\\draw[gray!50,line width=0.2pt] (%.2f,%.2f) rectangle ++(0.26,0.19);"
+          % (x, y - 0.15))
+        a("\\node[anchor=west,inner sep=1pt] at (%.2f,%.2f) {\\tiny %s};"
+          % (x + 0.32, y - 0.06, name))
+        x += 1.08
+    for j, label in enumerate(("median", "max")):
+        a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {\\tiny\\itshape %s};"
           % (COL[j], y - 0.06, label))
-    y -= HEAD_H
+    y -= LEGEND_H
 
-    for label, measure, legend, group in table:
-        a("\\node[anchor=west,inner sep=1pt] at (%.2f,%.2f) "
-          "{\\bfseries %s\\quad\\mdseries\\itshape %s\\quad\\upshape(%s)};"
-          % (LABEL_X - 0.0, y, label, measure, legend))
+    for r in table:
+        for frac in (0.25, 0.5, 0.75):
+            a("\\draw[gray!25,line width=0.2pt] (%.2f,%.2f) -- ++(0,%.2f);"
+              % (BAR_X + frac * BAR_W, y - BAR_H / 2, BAR_H))
+        label = r["label"].replace("_", "\\_")
+        if r["frozen"]:
+            label += "$^{\\dagger}$"
+        a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {\\tiny\\ttfamily %s};"
+          % (LABEL_X, y, label))
+        x = BAR_X
+        for i, pct in enumerate(r["shares"]):
+            w = pct / 100.0 * BAR_W
+            if w <= 0.001:
+                continue
+            a("\\fill[band%d] (%.3f,%.2f) rectangle ++(%.3f,%.2f);"
+              % (i, x, y - BAR_H / 2, w, BAR_H))
+            if w > 0.52:
+                a("\\node[anchor=center,inner sep=0pt,bandtext%d] at "
+                  "(%.3f,%.2f) {\\tiny %.0f\\%%};" % (i, x + w / 2, y, pct))
+            x += w
+        a("\\draw[gray!55,line width=0.2pt] (%.2f,%.2f) rectangle ++(%.2f,%.2f);"
+          % (BAR_X, y - BAR_H / 2, BAR_W, BAR_H))
+        for j, key in enumerate(("p50", "max")):
+            a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {\\tiny %s};"
+              % (COL[j], y, human(r[key], r["vendor"])))
         y -= ROW_H
-        for r in group:
-            # gridlines behind the bar
-            for frac in (0.25, 0.5, 0.75):
-                a("\\draw[gray!25,line width=0.2pt] (%.2f,%.2f) -- ++(0,%.2f);"
-                  % (BAR_X + frac * BAR_W, y - BAR_H / 2, BAR_H))
-            name = r["device"].replace("_", "\\_")
-            if r["frozen"]:
-                name += "$^{\\dagger}$"
-            a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {\\ttfamily %s};"
-              % (LABEL_X, y, name))
-            x = BAR_X
-            for i, pct in enumerate(r["shares"]):
-                w = pct / 100.0 * BAR_W
-                if w <= 0.001:
-                    continue
-                a("\\fill[band%d] (%.3f,%.2f) rectangle ++(%.3f,%.2f);"
-                  % (i, x, y - BAR_H / 2, w, BAR_H))
-                # label a band only where the text fits
-                if w > 0.62:
-                    a("\\node[anchor=center,inner sep=0pt,bandtext%d] at "
-                      "(%.3f,%.2f) {\\tiny %.0f\\%%};" % (i, x + w / 2, y, pct))
-                x += w
-            a("\\draw[gray!55,line width=0.2pt] (%.2f,%.2f) rectangle ++(%.2f,%.2f);"
-              % (BAR_X, y - BAR_H / 2, BAR_W, BAR_H))
-            for j, key in enumerate(("p50", "max")):
-                a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {%s};"
-                  % (COL[j], y, human(r[key], r["vendor"])))
-            y -= ROW_H
-        y -= 0.10
     a("\\end{tikzpicture}")
     return "\n".join(L) + "\n"
 
 
-def render_svg(table, path, width=600):
+def render_svg(table, path, width=560):
     """The same figure as SVG, for the plots page and for looking at it."""
-    left, barx = 150, 158
-    barw = width - barx - 112
-    rowh, barh, headh = 17, 12, 20
-    cols = [barx + barw + 46, barx + barw + 108]
-    height = headh + 26 + sum(len(g) * rowh + headh for _, _, _, g in table) + 24
+    left, barx = 136, 144
+    barw = width - barx - 104
+    rowh, barh = 17, 12
+    cols = [barx + barw + 44, barx + barw + 100]
+    height = 24 + len(table) * rowh + 14
     c = svg.Canvas(width, height)
 
-    y = 26
+    y = 20
     x = barx
     for i, name in enumerate(BANDS):
-        c.rect(x, y - 10, 15, 11, "#" + FILL[i], stroke="#999")
-        c.text(x + 20, y, name, size=10)
-        x += 74
+        c.rect(x, y - 9, 13, 10, "#" + FILL[i], stroke="#999")
+        c.text(x + 17, y, name, size=9)
+        x += 66
     for j, label in enumerate(("median", "max")):
-        c.text(cols[j], y, label, size=10, anchor="end", color="#555")
-    y += 18
+        c.text(cols[j], y, label, size=9, anchor="end", color="#555")
 
-    for label, measure, legend, group in table:
-        head = "{}   {}   ({})".format(
-            label, measure,
-            legend.replace("$", "").replace("\\geq", "≥")
-                  .replace("--", "–").replace("\\,", ""))
-        y += headh
-        c.text(14, y, head, size=11, weight="bold")
-        for r in group:
-            y += rowh
-            name = r["device"] + ("†" if r["frozen"] else "")
-            c.text(left, y, name, size=10, anchor="end")
-            for frac in (0.25, 0.5, 0.75):
-                c.line(barx + frac * barw, y - barh + 3,
-                       barx + frac * barw, y + 3, color="#e8e8e8", width=1)
-            x = barx
-            for i, pct in enumerate(r["shares"]):
-                w = pct / 100.0 * barw
-                if w <= 0.05:
-                    continue
-                c.rect(x, y - barh + 3, w, barh, "#" + FILL[i],
-                       title="{} {}: {:.1f}%".format(r["device"], BANDS[i], pct))
-                if w > 26:
-                    c.text(x + w / 2, y - 1, "{:.0f}%".format(pct), size=9,
-                           anchor="middle", color="#" + TEXT[i])
-                x += w
-            c.rect(barx, y - barh + 3, barw, barh, "none", stroke="#aaa")
-            for j, key in enumerate(("p50", "max")):
-                c.text(cols[j], y, human(r[key], r["vendor"]).replace("\\,", ""),
-                       size=10, anchor="end")
-        y += 6
+    for r in table:
+        y += rowh
+        label = r["label"] + ("†" if r["frozen"] else "")
+        c.text(left, y, label, size=9, anchor="end")
+        for frac in (0.25, 0.5, 0.75):
+            c.line(barx + frac * barw, y - barh + 3,
+                   barx + frac * barw, y + 3, color="#e8e8e8", width=1)
+        x = barx
+        for i, pct in enumerate(r["shares"]):
+            w = pct / 100.0 * barw
+            if w <= 0.05:
+                continue
+            c.rect(x, y - barh + 3, w, barh, "#" + FILL[i],
+                   title="{} {}: {:.1f}%".format(r["label"], BANDS[i], pct))
+            if w > 24:
+                c.text(x + w / 2, y - 1, "{:.0f}%".format(pct), size=8,
+                       anchor="middle", color="#" + TEXT[i])
+            x += w
+        c.rect(barx, y - barh + 3, barw, barh, "none", stroke="#aaa")
+        for j, key in enumerate(("p50", "max")):
+            c.text(cols[j], y, human(r[key], r["vendor"], tex=False),
+                   size=9, anchor="end")
     return c.save(path)
 
 
@@ -236,22 +235,23 @@ def main():
     ap.add_argument("distribution")
     ap.add_argument("--tikz", help="write the figure body here")
     ap.add_argument("--svg", help="write a viewable SVG here")
+    ap.add_argument("--all", action="store_true",
+                    help="every device, not just the ones the paper argues about")
     args = ap.parse_args()
 
     with open(args.distribution) as fh:
         dist = json.load(fh)
-    table = rows(dist)
+    table = rows(dist, None if args.all else DEFAULT)
+    if not table:
+        raise SystemExit("no devices matched")
 
-    hdr = "{:<8}{:<24}{:>8}{:>8}{:>8}{:>10}{:>10}{:>10}{:>11}"
-    print(hdr.format("vendor", "device", "empty%", "short%", "long%",
-                     "v.long%", "median", "p90", "max"))
-    for label, measure, _legend, group in table:
-        for r in group:
-            print("{:<8}{:<24}{:>8.1f}{:>8.1f}{:>8.1f}{:>10.1f}{:>10.0f}"
-                  "{:>10.0f}{:>11.0f}".format(
-                      label, r["device"], r["shares"][0], r["shares"][1],
-                      r["shares"][2], r["shares"][3], r["p50"], r["p90"],
-                      r["max"]))
+    hdr = "{:<26}{:>8}{:>8}{:>8}{:>10}{:>10}{:>11}"
+    print(hdr.format("device", "empty%", "short%", "long%", "v.long%",
+                     "median", "max"))
+    for r in table:
+        print("{:<26}{:>8.1f}{:>8.1f}{:>8.1f}{:>10.1f}{:>10.0f}{:>11.0f}".format(
+            r["label"], r["shares"][0], r["shares"][1], r["shares"][2],
+            r["shares"][3], r["p50"], r["max"]))
 
     if args.tikz:
         d = os.path.dirname(os.path.abspath(args.tikz))
