@@ -2,15 +2,17 @@
 """The Kubernetes figures: what gang placement costs when it is not atomic.
 
     ./fig-fluence.py --braket ../../quantum-braket \\
-        --tikz out/fluence.tex --svg out/fluence.svg
+        --wide --tikz out/fluence.tex --svg out/fluence.svg
 
 Reads, and never writes, two experiments in the quantum-braket repository:
 
   (a) experiments/4-group/results/contention.csv
       18 gangs per scheduler (3 applications x sizes 1, 2, 4, x2 reps) run
-      under contention. Panel (a) plots mean worker idle node-seconds per
+      under contention. Panel (a) plots median worker idle node-seconds per
       gang against gang size, which is the quantity the cluster pays when a
-      gang is placed a pod at a time.
+      gang is placed a pod at a time. The median, not the mean: at size 2
+      one default gang of six idled 93 node-seconds and the other five
+      idled 0 or 1, so the mean reports a separation that is one gang.
 
   (b) experiments/2-gang/results/combined-<backend>-<arm>-n<pods>-*.csv
       5 backends x 2 schedulers x 3 gang sizes x 5 repeats. Panel (b) plots
@@ -60,29 +62,36 @@ def num(v):
 
 
 def panel_a(root):
-    """Mean worker idle node-seconds per gang, by gang size and scheduler."""
+    """Median worker idle node-seconds per gang, by gang size and scheduler."""
     path = os.path.join(root, "experiments", "4-group", "results",
                         "contention.csv")
     rows = list(csv.DictReader(open(path)))
-    out, totals = {}, {}
+    out, totals, by_size = {}, {}, {}
     for arm, _label, _c in ARMS:
         mine = [r for r in rows if r["scheduler"] == arm]
         totals[arm] = sum(num(r["worker_idle_node_s"]) or 0 for r in mine)
-        out[arm] = []
+        out[arm], by_size[arm] = [], []
         for size in SIZES_A:
-            vals = [num(r["worker_idle_node_s"]) for r in mine
-                    if int(r["size"]) == size]
-            vals = [v for v in vals if v is not None]
+            same = [r for r in mine if int(r["size"]) == size]
+            vals = [v for v in (num(r["worker_idle_node_s"]) for r in same)
+                    if v is not None]
+            runt = [v for v in (num(r["apprun_s"]) for r in same)
+                    if v is not None]
             # n = 6 per cell (three applications, two reps), so the whisker is
             # the observed range. An SD over six points invites a reader to
             # imagine a distribution we did not sample.
             out[arm].append({
+                "med": statistics.median(vals) if vals else 0.0,
                 "mean": statistics.mean(vals) if vals else 0.0,
                 "lo": min(vals) if vals else 0.0,
                 "hi": max(vals) if vals else 0.0,
                 "n": len(vals),
             })
-    return out, totals, len(rows)
+            by_size[arm].append({
+                "total": sum(vals),
+                "apprun": statistics.median(runt) if runt else 0.0,
+            })
+    return out, totals, by_size, len(rows)
 
 
 def panel_b(root):
@@ -160,15 +169,16 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
     # (a) grouped bars
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
     axes(ax, ay, top_a, SIZES_A, "gang size (nodes)",
-         "worker idle, node-seconds", "(a) gang placement under contention")
+         "worker idle per gang, node-seconds",
+         "(a) gang placement under contention")
     slot = pw / float(len(SIZES_A))
     bw = slot * 0.3
     for j, (arm, label, col) in enumerate(ARMS):
         for i, d in enumerate(a[arm]):
-            v, h = d["mean"], d["mean"] / top_a * ph
+            v, h = d["med"], d["med"] / top_a * ph
             px = ax + i * slot + slot / 2 + (j - 1) * bw
             c.rect(px, ay + ph - h, bw, h, col,
-                   title="{} size {}: mean {:.1f}, range {:.1f}-{:.1f} "
+                   title="{} size {}: median {:.1f}, range {:.1f}-{:.1f} "
                          "node-s (n={})".format(label, SIZES_A[i], v,
                                                 d["lo"], d["hi"], d["n"]))
             if d["hi"] > d["lo"]:
@@ -223,16 +233,31 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
 
 
 # --------------------------------------------------------------- TikZ ----
-def tikz(a, totals, b, backends, pooled, worst):
-    PW, PH = 3.55, 2.45          # one panel's plot area, cm
-    GAP = 1.05
+# \tiny ttfamily is about this wide per character at the drawing scale. Used
+# only to reserve room for the series labels in the bounding box, which
+# \resizebox then fits to the target width: a bad estimate cannot overflow.
+CHAR_W = 0.106
+
+
+def tikz(a, totals, b, backends, pooled, worst, wide=False):
+    # narrow: one IEEE column. wide: a figure* across both, where the same
+    # drawing is scaled up rather than down, so \tiny lands near 7pt instead
+    # of under 5pt and the panels are actually readable.
+    if wide:
+        PW, PH, GAP, target = 5.00, 2.70, 1.45, "\\textwidth"
+    else:
+        PW, PH, GAP, target = 3.55, 2.45, 1.05, "\\columnwidth"
     L = []
     add = L.append
     add("% generated by figures/fig-fluence.py, do not edit")
-    add("\\resizebox{\\columnwidth}{!}{%")
+    # the rightmost thing drawn is the series label hanging off panel (b)
+    right = max(PW * 2 + GAP + 0.30,
+                PW + GAP + (len(SIZES_B) - 0.5) * PW / len(SIZES_B) + 0.08
+                + max(len(lbl) for _a, lbl, _c in ARMS) * CHAR_W)
+    add("\\resizebox{%s}{!}{%%" % target)
     add("\\begin{tikzpicture}[x=1cm,y=1cm]")
     add("\\useasboundingbox (-0.95,0.72) rectangle (%.2f,-%.2f);"
-        % (PW * 2 + GAP + 0.30, PH + 0.80))
+        % (right, PH + 0.80))
     add("\\scriptsize")
     add("\\definecolor{armdef}{HTML}{255DE0}")
     add("\\definecolor{armflu}{HTML}{F47230}")
@@ -263,12 +288,13 @@ def tikz(a, totals, b, backends, pooled, worst):
     # (a)
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
     axes(0.0, top_a, SIZES_A, "gang size (nodes)",
-         "worker idle, node-seconds", "(a) gang placement under contention")
+         "worker idle per gang, node-seconds",
+         "(a) gang placement under contention")
     slot = PW / float(len(SIZES_A))
     bw = slot * 0.3
     for j, (arm, _label, _c) in enumerate(ARMS):
         for i, d in enumerate(a[arm]):
-            v = d["mean"]
+            v = d["med"]
             h = v / top_a * PH
             x = i * slot + slot / 2 + (j - 1) * bw
             add("\\fill[%s] (%.3f,-%.3f) rectangle ++(%.3f,%.3f);"
@@ -340,22 +366,28 @@ def main():
                     help="path to the quantum-braket repository (read only)")
     ap.add_argument("--tikz")
     ap.add_argument("--svg")
+    ap.add_argument("--wide", action="store_true",
+                    help="size the TikZ for a figure* across both columns")
     args = ap.parse_args()
 
     root = os.path.abspath(args.braket)
-    a, totals, n_a = panel_a(root)
+    a, totals, by_size, n_a = panel_a(root)
     b, backends, pooled, worst, n_b = panel_b(root)
 
     print("(a) {} gang records from 4-group/results/contention.csv".format(n_a))
-    print("{:<8}{:>5}{:>22}{:>22}".format(
-        "size", "n", "default mean [range]", "Fluence mean [range]"))
+    print("{:<6}{:>4}{:>21}{:>21}{:>15}{:>15}".format(
+        "size", "n", "default med [range]", "Fluence med [range]",
+        "total node-s", "app run, med s"))
     for i, size in enumerate(SIZES_A):
         d, f = a["default"][i], a["fluence"][i]
-        print("{:<8}{:>5}{:>22}{:>22}".format(
+        td, tf = by_size["default"][i], by_size["fluence"][i]
+        print("{:<6}{:>4}{:>21}{:>21}{:>15}{:>15}".format(
             size, d["n"],
-            "{:.1f} [{:.0f}-{:.0f}]".format(d["mean"], d["lo"], d["hi"]),
-            "{:.1f} [{:.0f}-{:.0f}]".format(f["mean"], f["lo"], f["hi"])))
-    print("{:<10}{:>8}{:>14.0f}{:>14.0f}   node-seconds in total".format(
+            "{:.0f} [{:.0f}-{:.0f}]".format(d["med"], d["lo"], d["hi"]),
+            "{:.0f} [{:.0f}-{:.0f}]".format(f["med"], f["lo"], f["hi"]),
+            "{:.0f} vs {:.0f}".format(td["total"], tf["total"]),
+            "{:.0f} vs {:.0f}".format(td["apprun"], tf["apprun"])))
+    print("{:<6}{:>4}{:>21.0f}{:>21.0f}   node-seconds in total".format(
         "all", n_a, totals["default"], totals["fluence"]))
 
     print("\n(b) {} runs from 2-gang/results, {} backends: {}".format(
@@ -374,7 +406,8 @@ def main():
               worst["backend"], worst["pods"], worst["idle"], worst["qwait"]))
 
     for out, fn in ((args.tikz, lambda p: open(p, "w").write(
-                        tikz(a, totals, b, backends, pooled, worst))),
+                        tikz(a, totals, b, backends, pooled, worst,
+                             wide=args.wide))),
                     (args.svg, lambda p: render_svg(
                         a, totals, b, backends, pooled, worst, p))):
         if out:
