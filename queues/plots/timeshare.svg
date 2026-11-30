@@ -1,0 +1,207 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='820' height='431' viewBox='0 0 820 431'>
+<rect width='100%' height='100%' fill='white'/>
+<rect x='190.0' y='16.0' width='15.0' height='11.0' fill='#EDF2F7' stroke='#999' fill-opacity='1.0' rx='0'></rect>
+<text x='210.0' y='26.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='auto'>empty</text>
+<rect x='272.0' y='16.0' width='15.0' height='11.0' fill='#C6DBEF' stroke='#999' fill-opacity='1.0' rx='0'></rect>
+<text x='292.0' y='26.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='auto'>short</text>
+<rect x='354.0' y='16.0' width='15.0' height='11.0' fill='#6BAED6' stroke='#999' fill-opacity='1.0' rx='0'></rect>
+<text x='374.0' y='26.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='auto'>long</text>
+<rect x='436.0' y='16.0' width='15.0' height='11.0' fill='#08519C' stroke='#999' fill-opacity='1.0' rx='0'></rect>
+<text x='456.0' y='26.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='auto'>very long</text>
+<text x='658.0' y='26.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#555' font-weight='normal' dominant-baseline='auto'>median</text>
+<text x='734.0' y='26.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#555' font-weight='normal' dominant-baseline='auto'>p90</text>
+<text x='816.0' y='26.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#555' font-weight='normal' dominant-baseline='auto'>max</text>
+<text x='14.0' y='71.0' font-family='Helvetica,Arial,sans-serif' font-size='11' text-anchor='start' fill='#333333' font-weight='bold' dominant-baseline='auto'>Braket   tasks waiting   (0 / 1–9 / 10–99 / ≥100)</text>
+<text x='182.0' y='92.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>Forte-Enterprise-1</text>
+<line x1='288.5' y1='81.0' x2='288.5' y2='95.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='81.0' x2='387.0' y2='95.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='81.0' x2='485.5' y2='95.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='81.0' width='379.3' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>Forte-Enterprise-1 empty: 96.3%</title></rect>
+<text x='379.6' y='91.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>96%</text>
+<rect x='569.3' y='81.0' width='14.7' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>Forte-Enterprise-1 short: 3.7%</title></rect>
+<rect x='583.9' y='81.0' width='0.1' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>Forte-Enterprise-1 long: 0.0%</title></rect>
+<rect x='190.0' y='81.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='92.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>0</text>
+<text x='734.0' y='92.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>0</text>
+<text x='816.0' y='92.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>40</text>
+<text x='182.0' y='113.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>Cepheus-1-108Q</text>
+<line x1='288.5' y1='102.0' x2='288.5' y2='116.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='102.0' x2='387.0' y2='116.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='102.0' x2='485.5' y2='116.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='102.0' width='294.3' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>Cepheus-1-108Q empty: 74.7%</title></rect>
+<text x='337.2' y='112.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>75%</text>
+<rect x='484.3' y='102.0' width='79.5' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>Cepheus-1-108Q short: 20.2%</title></rect>
+<text x='524.1' y='112.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>20%</text>
+<rect x='563.8' y='102.0' width='18.2' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>Cepheus-1-108Q long: 4.6%</title></rect>
+<rect x='581.9' y='102.0' width='2.1' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>Cepheus-1-108Q very long: 0.5%</title></rect>
+<rect x='190.0' y='102.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='113.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>0</text>
+<text x='734.0' y='113.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>5</text>
+<text x='816.0' y='113.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>311</text>
+<text x='182.0' y='134.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>Garnet</text>
+<line x1='288.5' y1='123.0' x2='288.5' y2='137.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='123.0' x2='387.0' y2='137.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='123.0' x2='485.5' y2='137.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='123.0' width='190.7' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>Garnet empty: 48.4%</title></rect>
+<text x='285.3' y='133.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>48%</text>
+<rect x='380.7' y='123.0' width='138.7' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>Garnet short: 35.2%</title></rect>
+<text x='450.0' y='133.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>35%</text>
+<rect x='519.4' y='123.0' width='63.4' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>Garnet long: 16.1%</title></rect>
+<text x='551.1' y='133.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>16%</text>
+<rect x='582.8' y='123.0' width='1.2' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>Garnet very long: 0.3%</title></rect>
+<rect x='190.0' y='123.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='134.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>1</text>
+<text x='734.0' y='134.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>36</text>
+<text x='816.0' y='134.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>178</text>
+<text x='182.0' y='155.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>Forte-1</text>
+<line x1='288.5' y1='144.0' x2='288.5' y2='158.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='144.0' x2='387.0' y2='158.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='144.0' x2='485.5' y2='158.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='144.0' width='178.3' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>Forte-1 empty: 45.3%</title></rect>
+<text x='279.1' y='154.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>45%</text>
+<rect x='368.3' y='144.0' width='46.9' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>Forte-1 short: 11.9%</title></rect>
+<text x='391.7' y='154.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>12%</text>
+<rect x='415.2' y='144.0' width='31.8' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>Forte-1 long: 8.1%</title></rect>
+<text x='431.1' y='154.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>8%</text>
+<rect x='446.9' y='144.0' width='137.1' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>Forte-1 very long: 34.8%</title></rect>
+<text x='515.5' y='154.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>35%</text>
+<rect x='190.0' y='144.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='155.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>2</text>
+<text x='734.0' y='155.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>246</text>
+<text x='816.0' y='155.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>593</text>
+<text x='14.0' y='188.0' font-family='Helvetica,Arial,sans-serif' font-size='11' text-anchor='start' fill='#333333' font-weight='bold' dominant-baseline='auto'>IBM   pending jobs   (0 / 1–9 / 10–99 / ≥100)</text>
+<text x='182.0' y='209.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>ibm_marrakesh</text>
+<line x1='288.5' y1='198.0' x2='288.5' y2='212.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='198.0' x2='387.0' y2='212.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='198.0' x2='485.5' y2='212.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='198.0' width='176.4' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_marrakesh empty: 44.8%</title></rect>
+<text x='278.2' y='208.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>45%</text>
+<rect x='366.4' y='198.0' width='133.6' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_marrakesh short: 33.9%</title></rect>
+<text x='433.2' y='208.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>34%</text>
+<rect x='500.0' y='198.0' width='44.9' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_marrakesh long: 11.4%</title></rect>
+<text x='522.4' y='208.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>11%</text>
+<rect x='544.9' y='198.0' width='39.1' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_marrakesh very long: 9.9%</title></rect>
+<text x='564.4' y='208.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>10%</text>
+<rect x='190.0' y='198.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='209.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>1</text>
+<text x='734.0' y='209.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>89</text>
+<text x='816.0' y='209.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>74,762</text>
+<text x='182.0' y='230.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>ibm_chicago</text>
+<line x1='288.5' y1='219.0' x2='288.5' y2='233.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='219.0' x2='387.0' y2='233.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='219.0' x2='485.5' y2='233.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='219.0' width='125.7' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_chicago empty: 31.9%</title></rect>
+<text x='252.9' y='229.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>32%</text>
+<rect x='315.7' y='219.0' width='81.9' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_chicago short: 20.8%</title></rect>
+<text x='356.7' y='229.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>21%</text>
+<rect x='397.7' y='219.0' width='80.6' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_chicago long: 20.5%</title></rect>
+<text x='438.0' y='229.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>20%</text>
+<rect x='478.3' y='219.0' width='105.7' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_chicago very long: 26.8%</title></rect>
+<text x='531.2' y='229.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>27%</text>
+<rect x='190.0' y='219.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='230.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>7</text>
+<text x='734.0' y='230.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>472</text>
+<text x='816.0' y='230.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>1,565</text>
+<text x='182.0' y='251.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>ibm_fez</text>
+<line x1='288.5' y1='240.0' x2='288.5' y2='254.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='240.0' x2='387.0' y2='254.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='240.0' x2='485.5' y2='254.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='240.0' width='111.4' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_fez empty: 28.3%</title></rect>
+<text x='245.7' y='250.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>28%</text>
+<rect x='301.4' y='240.0' width='184.8' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_fez short: 46.9%</title></rect>
+<text x='393.8' y='250.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>47%</text>
+<rect x='486.2' y='240.0' width='67.6' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_fez long: 17.1%</title></rect>
+<text x='520.0' y='250.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>17%</text>
+<rect x='553.8' y='240.0' width='30.2' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_fez very long: 7.7%</title></rect>
+<text x='568.9' y='250.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>8%</text>
+<rect x='190.0' y='240.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='251.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>2</text>
+<text x='734.0' y='251.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>70</text>
+<text x='816.0' y='251.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>71,816</text>
+<text x='182.0' y='272.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>ibm_kingston</text>
+<line x1='288.5' y1='261.0' x2='288.5' y2='275.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='261.0' x2='387.0' y2='275.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='261.0' x2='485.5' y2='275.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='261.0' width='89.9' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_kingston empty: 22.8%</title></rect>
+<text x='235.0' y='271.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>23%</text>
+<rect x='279.9' y='261.0' width='132.0' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_kingston short: 33.5%</title></rect>
+<text x='346.0' y='271.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>34%</text>
+<rect x='412.0' y='261.0' width='94.7' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_kingston long: 24.0%</title></rect>
+<text x='459.3' y='271.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>24%</text>
+<rect x='506.7' y='261.0' width='77.3' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_kingston very long: 19.6%</title></rect>
+<text x='545.3' y='271.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>20%</text>
+<rect x='190.0' y='261.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='272.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>4</text>
+<text x='734.0' y='272.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>203</text>
+<text x='816.0' y='272.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>145,522</text>
+<text x='182.0' y='293.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>ibm_pittsburgh</text>
+<line x1='288.5' y1='282.0' x2='288.5' y2='296.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='282.0' x2='387.0' y2='296.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='282.0' x2='485.5' y2='296.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='282.0' width='85.4' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_pittsburgh empty: 21.7%</title></rect>
+<text x='232.7' y='292.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>22%</text>
+<rect x='275.4' y='282.0' width='131.4' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_pittsburgh short: 33.4%</title></rect>
+<text x='341.1' y='292.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>33%</text>
+<rect x='406.8' y='282.0' width='122.2' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_pittsburgh long: 31.0%</title></rect>
+<text x='467.9' y='292.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>31%</text>
+<rect x='529.0' y='282.0' width='55.0' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_pittsburgh very long: 14.0%</title></rect>
+<text x='556.5' y='292.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>14%</text>
+<rect x='190.0' y='282.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='293.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>7</text>
+<text x='734.0' y='293.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>107</text>
+<text x='816.0' y='293.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>366</text>
+<text x='182.0' y='314.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>ibm_boston</text>
+<line x1='288.5' y1='303.0' x2='288.5' y2='317.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='303.0' x2='387.0' y2='317.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='303.0' x2='485.5' y2='317.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='303.0' width='28.4' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_boston empty: 7.2%</title></rect>
+<text x='204.2' y='313.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>7%</text>
+<rect x='218.4' y='303.0' width='68.9' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_boston short: 17.5%</title></rect>
+<text x='252.9' y='313.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>17%</text>
+<rect x='287.4' y='303.0' width='81.1' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_boston long: 20.6%</title></rect>
+<text x='327.9' y='313.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>21%</text>
+<rect x='368.5' y='303.0' width='215.5' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_boston very long: 54.7%</title></rect>
+<text x='476.2' y='313.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>55%</text>
+<rect x='190.0' y='303.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='314.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>118</text>
+<text x='734.0' y='314.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>500</text>
+<text x='816.0' y='314.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>893</text>
+<text x='182.0' y='335.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>ibm_phoenix</text>
+<line x1='288.5' y1='324.0' x2='288.5' y2='338.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='324.0' x2='387.0' y2='338.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='324.0' x2='485.5' y2='338.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='324.0' width='13.6' height='14.0' fill='#EDF2F7' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_phoenix empty: 3.5%</title></rect>
+<rect x='203.6' y='324.0' width='36.7' height='14.0' fill='#C6DBEF' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_phoenix short: 9.3%</title></rect>
+<text x='222.0' y='334.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>9%</text>
+<rect x='240.3' y='324.0' width='63.6' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_phoenix long: 16.1%</title></rect>
+<text x='272.1' y='334.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>16%</text>
+<rect x='303.9' y='324.0' width='280.1' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>ibm_phoenix very long: 71.1%</title></rect>
+<text x='443.9' y='334.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>71%</text>
+<rect x='190.0' y='324.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='335.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>783</text>
+<text x='734.0' y='335.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>2,360</text>
+<text x='816.0' y='335.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>5,530</text>
+<text x='14.0' y='368.0' font-family='Helvetica,Arial,sans-serif' font-size='11' text-anchor='start' fill='#333333' font-weight='bold' dominant-baseline='auto'>IonQ   average queue time   (0 / &lt;1h / 1–12h / ≥12h)</text>
+<text x='182.0' y='389.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>qpu.forte-1</text>
+<line x1='288.5' y1='378.0' x2='288.5' y2='392.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='378.0' x2='387.0' y2='392.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='378.0' x2='485.5' y2='392.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='378.0' width='112.8' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>qpu.forte-1 long: 28.6%</title></rect>
+<text x='246.4' y='388.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>29%</text>
+<rect x='302.8' y='378.0' width='281.2' height='14.0' fill='#08519C' stroke='none' fill-opacity='1.0' rx='0'><title>qpu.forte-1 very long: 71.4%</title></rect>
+<text x='443.4' y='388.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#FFFFFF' font-weight='normal' dominant-baseline='auto'>71%</text>
+<rect x='190.0' y='378.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='389.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>21.3h</text>
+<text x='734.0' y='389.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>64.2h</text>
+<text x='816.0' y='389.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>92.8h</text>
+<text x='182.0' y='410.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>qpu.forte-enterprise-1†</text>
+<line x1='288.5' y1='399.0' x2='288.5' y2='413.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='387.0' y1='399.0' x2='387.0' y2='413.0' stroke='#e8e8e8' stroke-width='1'/>
+<line x1='485.5' y1='399.0' x2='485.5' y2='413.0' stroke='#e8e8e8' stroke-width='1'/>
+<rect x='190.0' y='399.0' width='394.0' height='14.0' fill='#6BAED6' stroke='none' fill-opacity='1.0' rx='0'><title>qpu.forte-enterprise-1 long: 100.0%</title></rect>
+<text x='387.0' y='409.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='middle' fill='#000000' font-weight='normal' dominant-baseline='auto'>100%</text>
+<rect x='190.0' y='399.0' width='394.0' height='14.0' fill='none' stroke='#aaa' fill-opacity='1.0' rx='0'></rect>
+<text x='658.0' y='410.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>1.9h</text>
+<text x='734.0' y='410.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>1.9h</text>
+<text x='816.0' y='410.0' font-family='Helvetica,Arial,sans-serif' font-size='10' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='auto'>1.9h</text>
+</svg>
