@@ -1,0 +1,33 @@
+# The mock quantum backend for the busy-ness sweep, as a fluence-resources
+# ConfigMap. Apply AFTER deploy/fluence.yaml and deploy/fluence-resources.yaml
+# from the fluence repo (which also ships the device plugin this relies on);
+# this overwrites the resource graph with a single mock device, so backend
+# selection is deterministic, then restart the scheduler so it re-reads:
+#
+#   kubectl apply -f manifests/resources-mock.yaml
+#   kubectl rollout restart deployment/fluence -n kube-system
+#
+# vendor: mock routes the sidecar to fluence.providers.mock (the fluence
+# mock-provider branch). qpu count 64 so gated workers requesting the qpu
+# resource are never serialized by the graph within or across trials.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluence-resources
+  namespace: kube-system
+data:
+  resources.yaml: |
+    resources:
+      - type: qdevice
+        name: mock_forte
+        attributes: mock
+        with:
+          - type: qpu
+            count: 64
+            with:
+              - type: qubit
+                count: 36
+    attributes:
+      mock:
+        vendor: mock
+        qrmi_type: mock
