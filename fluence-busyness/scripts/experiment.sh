@@ -39,6 +39,16 @@ kubectl get configmap fluence-resources -n kube-system -o yaml 2>/dev/null \
 cleanup_trial() { # trial_id
     k delete pods,configmap -l "fb-trial-id=$1" --wait=true --timeout=120s \
         >/dev/null 2>&1 || true
+    # Delete the PodGroups the webhook made for this gang (the worker gang is
+    # named <group>, the scout's group-of-one <group>-scout). Fluence cancels a
+    # gang's Fluxion allocations when the owning PodGroup is deleted, so
+    # leaving them behind leaks qpu/core allocations and later trials stop
+    # matching. Clear the finalizer first, the way the fluence README shows.
+    for g in "$1" "$1-scout"; do
+        k patch podgroup "$g" --type=merge -p '{"metadata":{"finalizers":null}}' \
+            >/dev/null 2>&1 || true
+        k delete podgroup "$g" --wait=false >/dev/null 2>&1 || true
+    done
 }
 
 wait_gang_done() { # trial_id n timeout -> 0 done, 1 timed out
