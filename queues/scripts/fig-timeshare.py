@@ -3,7 +3,7 @@
 
     ./fig-timeshare.py ../results/distribution.json \\
         --tikz ../plots/timeshare.tex --svg ../plots/timeshare.svg
-    ./fig-timeshare.py ../results/distribution.json --all --svg ../plots/timeshare-all.svg
+    ./fig-timeshare.py ../results/distribution.json --only --svg ../plots/timeshare-six.svg
 
 A CCDF answers "how often was it at least this deep", which needs a log axis
 and a reader willing to do arithmetic. This answers "what fraction of the
@@ -11,9 +11,9 @@ time was it empty, and what fraction deeply queued", which is one bar per
 machine and no arithmetic at all.
 
 Rows are sorted by how often the queue was empty, so the spread across
-machines is the first thing visible. By default only the machines the paper
-argues about are drawn, which keeps the figure inside half a column; --all
-draws every device, for the plots page and the released dataset.
+machines is the first thing visible. Every device is drawn by default,
+which is what the paper reports; --only cuts to the machines the Results
+text names, which is a slide, not a paper figure.
 
 Bands are absolute, not per-device quantiles, so bars are comparable within
 a measure. The three vendors publish different measures:
@@ -45,10 +45,10 @@ MEASURE = {
     "ibm": ([0, 10, 100], "pending jobs"),
     "ionq": ([0, 3600, 43200], "average queue time"),
 }
-# The machines the Results text argues about: the two extremes of idleness,
-# the device the contention attempts ran against, the two IBM machines that
-# carry the median-against-tail point, and Forte-1 through both doors.
-DEFAULT = [
+# The machines the Results text argues about. Not the default: the paper
+# reports 13 devices, so the figure shows 13. Available as --only for a
+# talk slide, where six rows read from the back of a room and 13 do not.
+SUBSET = [
     "braket:.*Forte-Enterprise-1",
     "braket:.*Cepheus",
     "braket:.*Forte-1$",
@@ -128,7 +128,7 @@ LABEL_X = 2.08         # device labels end here, right aligned
 BAR_X = 2.16
 BAR_W = 4.20
 COL = [7.30, 8.56]     # median, max, right aligned
-ROW_H = 0.32
+ROW_H = 0.28
 BAR_H = 0.23
 LEGEND_H = 0.40
 # \tiny ttfamily is 0.6em at 5pt, so a character is about this wide. Used
@@ -245,13 +245,13 @@ def main():
     ap.add_argument("distribution")
     ap.add_argument("--tikz", help="write the figure body here")
     ap.add_argument("--svg", help="write a viewable SVG here")
-    ap.add_argument("--all", action="store_true",
-                    help="every device, not just the ones the paper argues about")
+    ap.add_argument("--only", action="store_true",
+                    help="just the machines the Results text names, for slides")
     args = ap.parse_args()
 
     with open(args.distribution) as fh:
         dist = json.load(fh)
-    table = rows(dist, None if args.all else DEFAULT)
+    table = rows(dist, SUBSET if args.only else None)
     if not table:
         raise SystemExit("no devices matched")
 
