@@ -42,7 +42,7 @@ GROUPS = [
 ]
 # IonQ's enterprise field never changed over the run, so its bar is a frozen
 # value and not an observation of variation. Marked, not hidden.
-FROZEN = {"qpu.forte-enterprise-1"}
+FROZEN = {("ionq", "forte-enterprise-1")}
 
 
 def quantile(values, p):
@@ -65,7 +65,12 @@ def shares(values, cuts):
 
 
 def short(key):
-    return key.split("/")[-1] if "/" in key else key.split(":", 1)[-1]
+    """The device name, minus the vendor prefix its group header carries."""
+    name = key.split("/")[-1] if "/" in key else key.split(":", 1)[-1]
+    for prefix in ("ibm_", "qpu."):
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return name
 
 
 def rows(dist):
@@ -85,7 +90,7 @@ def rows(dist):
                 "p50": quantile(values, 0.5),
                 "p90": quantile(values, 0.9),
                 "max": max(values),
-                "frozen": short(key) in FROZEN,
+                "frozen": (vendor, short(key)) in FROZEN,
             })
         group.sort(key=lambda r: -r["shares"][0])
         out.append((label, measure, legend, group))
@@ -99,14 +104,16 @@ def human(v, vendor):
     return "{:,}".format(int(v))
 
 
-# layout, centimetres
-LABEL_X = 0.0          # device labels end here, right aligned
-BAR_X = 0.1            # bars start here
-BAR_W = 8.6
-COL = [9.5, 11.0, 12.9]  # p50, p90, max, right aligned
-ROW_H = 0.40
-BAR_H = 0.26
-HEAD_H = 0.52
+# layout, centimetres, sized for one IEEE column (8.6 cm) so the figure does
+# not have to span both. The bar is the data and gets most of the width; the
+# two numbers that earn their place are the median and the maximum.
+LABEL_X = 1.75         # device labels end here, right aligned
+BAR_X = 1.83           # bars start here
+BAR_W = 4.50
+COL = [7.32, 8.56]     # median, max, right aligned
+ROW_H = 0.33
+BAR_H = 0.23
+HEAD_H = 0.40
 
 
 def tikz(table):
@@ -128,8 +135,8 @@ def tikz(table):
           % (x, y - 0.17))
         a("\\node[anchor=west,inner sep=1pt] at (%.2f,%.2f) {%s};"
           % (x + 0.38, y - 0.06, name))
-        x += 1.55
-    for j, label in enumerate(["median", "p90", "max"]):
+        x += 1.12
+    for j, label in enumerate(["median", "max"]):
         a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {\\itshape %s};"
           % (COL[j], y - 0.06, label))
     y -= HEAD_H
@@ -163,7 +170,7 @@ def tikz(table):
                 x += w
             a("\\draw[gray!55,line width=0.2pt] (%.2f,%.2f) rectangle ++(%.2f,%.2f);"
               % (BAR_X, y - BAR_H / 2, BAR_W, BAR_H))
-            for j, key in enumerate(("p50", "p90", "max")):
+            for j, key in enumerate(("p50", "max")):
                 a("\\node[anchor=east,inner sep=1pt] at (%.2f,%.2f) {%s};"
                   % (COL[j], y, human(r[key], r["vendor"])))
             y -= ROW_H
@@ -172,12 +179,12 @@ def tikz(table):
     return "\n".join(L) + "\n"
 
 
-def render_svg(table, path, width=820):
+def render_svg(table, path, width=600):
     """The same figure as SVG, for the plots page and for looking at it."""
-    left, barx = 182, 190
-    barw = width - barx - 236
-    rowh, barh, headh = 21, 14, 27
-    cols = [barx + barw + 74, barx + barw + 150, barx + barw + 232]
+    left, barx = 150, 158
+    barw = width - barx - 112
+    rowh, barh, headh = 17, 12, 20
+    cols = [barx + barw + 46, barx + barw + 108]
     height = headh + 26 + sum(len(g) * rowh + headh for _, _, _, g in table) + 24
     c = svg.Canvas(width, height)
 
@@ -186,8 +193,8 @@ def render_svg(table, path, width=820):
     for i, name in enumerate(BANDS):
         c.rect(x, y - 10, 15, 11, "#" + FILL[i], stroke="#999")
         c.text(x + 20, y, name, size=10)
-        x += 82
-    for j, label in enumerate(("median", "p90", "max")):
+        x += 74
+    for j, label in enumerate(("median", "max")):
         c.text(cols[j], y, label, size=10, anchor="end", color="#555")
     y += 18
 
@@ -217,7 +224,7 @@ def render_svg(table, path, width=820):
                            anchor="middle", color="#" + TEXT[i])
                 x += w
             c.rect(barx, y - barh + 3, barw, barh, "none", stroke="#aaa")
-            for j, key in enumerate(("p50", "p90", "max")):
+            for j, key in enumerate(("p50", "max")):
                 c.text(cols[j], y, human(r[key], r["vendor"]).replace("\\,", ""),
                        size=10, anchor="end")
         y += 6
