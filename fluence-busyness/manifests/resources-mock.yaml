@@ -1,8 +1,10 @@
 # The mock quantum backend for the busy-ness sweep, as a fluence-resources
-# ConfigMap. Apply AFTER deploy/fluence.yaml and deploy/fluence-resources.yaml
-# from the fluence repo (which also ships the device plugin this relies on);
-# this overwrites the resource graph with a single mock device, so backend
-# selection is deterministic, then restart the scheduler so it re-reads:
+# ConfigMap. Apply AFTER deploy/fluence-test.yaml and
+# deploy/fluence-resources-test.yaml from the fluence repo (the latter ships
+# the device-plugin DaemonSet this relies on); this overwrites the resource
+# graph with a single mock device, so backend selection is deterministic.
+# Then restart the scheduler, webhook, and device plugin so they re-read it
+# (setup.sh does all of this in order):
 #
 #   kubectl apply -f manifests/resources-mock.yaml
 #   kubectl rollout restart deployment/fluence -n kube-system
