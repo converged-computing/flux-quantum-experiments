@@ -29,6 +29,14 @@
 set -eu
 cd "$(dirname "$0")"
 
+# Everything (stdout + stderr, including the failure diagnostics) also goes to
+# a log file, so a failed run can be read after the fact.
+mkdir -p logs
+LOG="logs/setup-$(date +%Y%m%d-%H%M%S).log"
+ln -sf "$(basename "$LOG")" logs/setup-latest.log
+exec > >(tee "$LOG") 2>&1
+echo "[setup] logging to $LOG" >&2
+
 FLUENCE="${FLUENCE:-../../fluence}"
 CLUSTER="${CLUSTER:-fluence-busyness}"
 NODE_IMAGE="${NODE_IMAGE:-kindest/node:v1.36.1}"   # pinned by the fluence README/CI
