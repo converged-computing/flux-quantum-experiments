@@ -48,8 +48,12 @@ import svg  # noqa: E402
 # the paper's arm colours: baseline/default blue, the held arm orange
 DEFAULT_C = "#255DE0"
 FLUENCE_C = "#F47230"
-ARMS = [("default", "default-scheduler", DEFAULT_C),
+ARMS = [("default", "default", DEFAULT_C),
         ("fluence", "Fluence", FLUENCE_C)]
+# What belongs in a figure is the data. The run totals and the arm-to-arm
+# ratios are sentences, and they are better sentences in the Results; the
+# panel titles only repeated the y-axis labels. All three are gone from the
+# drawing, so the numbers printed below are what the prose should carry.
 SIZES_A = [1, 2, 4]
 # Size 1 is run and reported, but not drawn. A gang of one is one pod, and
 # worker idle sums the wait of each member for the last member to come up,
@@ -190,7 +194,7 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
     axes(ax, ay, top_a, xs_a, "gang size (nodes)",
          "worker idle per gang, node-seconds",
-         "(a) gang placement under contention")
+         "(a)")
     slot = pw / float(len(xs_a))
     bw = slot * 0.3
     for j, (arm, label, col) in enumerate(ARMS):
@@ -211,15 +215,12 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
                 c.text(px + bw / 2, ay + ph - d["hi"] / top_a * ph - 4,
                        "{:.0f}".format(v), size=8, anchor="middle",
                        color="#333")
-    c.text(ax + 4, ay + 12, "total over 18 gangs: {:.0f} vs {:.0f} node-s"
-           .format(totals["default"], totals["fluence"]), size=8, color="#555")
-
     # (b) lines, one faint per backend, bold median across backends
     allv = [v for arm in b for s in b[arm].values() for v in s]
     allv += [d["hi"] for arm in pooled for d in pooled[arm]]
     top_b = nice_top(max(allv))
     axes(bx, by, top_b, SIZES_B, "gang size (pods)",
-         "idle per consumer, seconds", "(b) across five backends")
+         "idle per consumer, seconds", "(b)")
 
     def px(i):
         return bx + (i + 0.5) * pw / len(SIZES_B)
@@ -244,11 +245,6 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
             c.circle(px(i), py(v), 3, col)
         c.text(px(len(SIZES_B) - 1) + 6, py(med[-1]) + 3, label, size=8,
                color=col)
-    dmed = [d["med"] for d in pooled["default"]]
-    fmed = [d["med"] for d in pooled["fluence"]]
-    for i in range(len(SIZES_B)):
-        c.text(px(i), by - 4, "{:.1f}x".format(dmed[i] / fmed[i]), size=8,
-               anchor="middle", color="#333")
     return c.save(path)
 
 
@@ -310,7 +306,7 @@ def tikz(a, totals, b, backends, pooled, worst, wide=False):
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
     axes(0.0, top_a, xs_a, "gang size (nodes)",
          "worker idle per gang, node-seconds",
-         "(a) gang placement under contention")
+         "(a)")
     slot = PW / float(len(xs_a))
     bw = slot * 0.3
     for j, (arm, _label, _c) in enumerate(ARMS):
@@ -332,17 +328,13 @@ def tikz(a, totals, b, backends, pooled, worst, wide=False):
                 top = -PH + max(h, d["hi"] / top_a * PH)
                 add("\\node[anchor=south,inner sep=1pt] at (%.3f,%.3f) "
                     "{\\tiny %.0f};" % (mx, top, v))
-    add("\\node[anchor=north west,inner sep=1pt,text=gray!70] at "
-        "(%.2f,%.2f) {\\tiny total over 18 gangs: %.0f vs %.0f node-s};"
-        % (0.06, -0.06, totals["default"], totals["fluence"]))
-
     # (b)
     x0 = PW + GAP
     allv = [v for arm in b for s in b[arm].values() for v in s]
     allv += [d["hi"] for arm in pooled for d in pooled[arm]]
     top_b = nice_top(max(allv))
     axes(x0, top_b, SIZES_B, "gang size (pods)",
-         "idle per consumer, seconds", "(b) across five backends")
+         "idle per consumer, seconds", "(b)")
 
     def pt(i, v):
         return (x0 + (i + 0.5) * PW / len(SIZES_B), -PH + v / top_b * PH)
@@ -371,12 +363,6 @@ def tikz(a, totals, b, backends, pooled, worst, wide=False):
         last = pt(len(SIZES_B) - 1, med[-1])
         add("\\node[anchor=west,inner sep=2pt,text=%s] at (%.3f,%.3f) "
             "{\\tiny %s};" % (col[arm], last[0], last[1], label))
-    dmed = [d["med"] for d in pooled["default"]]
-    fmed = [d["med"] for d in pooled["fluence"]]
-    for i in range(len(SIZES_B)):
-        add("\\node[anchor=south,inner sep=1pt] at (%.3f,%.2f) "
-            "{\\tiny %.1f$\\times$};"
-            % (x0 + (i + 0.5) * PW / len(SIZES_B), 0.02, dmed[i] / fmed[i]))
     add("\\end{tikzpicture}}")
     return "\n".join(L) + "\n"
 
