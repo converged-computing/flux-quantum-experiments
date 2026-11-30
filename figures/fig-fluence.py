@@ -51,7 +51,21 @@ FLUENCE_C = "#F47230"
 ARMS = [("default", "default-scheduler", DEFAULT_C),
         ("fluence", "Fluence", FLUENCE_C)]
 SIZES_A = [1, 2, 4]
+# Size 1 is run and reported, but not drawn. A gang of one is one pod, and
+# worker idle sums the wait of each member for the last member to come up,
+# so with a single member it is identically zero: all 12 runs are 0 and no
+# scheduler could make them anything else. Drawing an identity costs a
+# third of the panel for two invisible bars. The control's real content is
+# on another metric (median pending 80s default against 60s Fluence).
+PLOT_A = [2, 4]
 SIZES_B = [3, 5, 9]
+
+
+def drawn_a(a):
+    """Panel (a) restricted to the sizes worth drawing."""
+    keep = [i for i, s in enumerate(SIZES_A) if s in PLOT_A]
+    return ([SIZES_A[i] for i in keep],
+            {arm: [a[arm][i] for i in keep] for arm in a})
 
 
 def num(v):
@@ -87,10 +101,15 @@ def panel_a(root):
                 "hi": max(vals) if vals else 0.0,
                 "n": len(vals),
             })
-            by_size[arm].append({
-                "total": sum(vals),
-                "apprun": statistics.median(runt) if runt else 0.0,
-            })
+            cell = {"total": sum(vals),
+                    "apprun": statistics.median(runt) if runt else 0.0}
+            # run_s (whole gang up -> done) is the application's own runtime;
+            # apprun_s starts at the first rank and so carries the assembly
+            # wait with it. The "no difference in run time" claim is run_s.
+            for key, name in (("run_s", "run"), ("pending_s", "pending")):
+                got = [v for v in (num(r[key]) for r in same) if v is not None]
+                cell[name] = statistics.median(got) if got else 0.0
+            by_size[arm].append(cell)
     return out, totals, by_size, len(rows)
 
 
@@ -167,11 +186,12 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
                color="#555")
 
     # (a) grouped bars
+    xs_a, a = drawn_a(a)
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
-    axes(ax, ay, top_a, SIZES_A, "gang size (nodes)",
+    axes(ax, ay, top_a, xs_a, "gang size (nodes)",
          "worker idle per gang, node-seconds",
          "(a) gang placement under contention")
-    slot = pw / float(len(SIZES_A))
+    slot = pw / float(len(xs_a))
     bw = slot * 0.3
     for j, (arm, label, col) in enumerate(ARMS):
         for i, d in enumerate(a[arm]):
@@ -179,7 +199,7 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
             px = ax + i * slot + slot / 2 + (j - 1) * bw
             c.rect(px, ay + ph - h, bw, h, col,
                    title="{} size {}: median {:.1f}, range {:.1f}-{:.1f} "
-                         "node-s (n={})".format(label, SIZES_A[i], v,
+                         "node-s (n={})".format(label, xs_a[i], v,
                                                 d["lo"], d["hi"], d["n"]))
             if d["hi"] > d["lo"]:
                 mx, ylo = px + bw / 2, ay + ph - d["lo"] / top_a * ph
@@ -286,11 +306,12 @@ def tikz(a, totals, b, backends, pooled, worst, wide=False):
             % (x0 + PW / 2, PH + 0.26, xlabel))
 
     # (a)
+    xs_a, a = drawn_a(a)
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
-    axes(0.0, top_a, SIZES_A, "gang size (nodes)",
+    axes(0.0, top_a, xs_a, "gang size (nodes)",
          "worker idle per gang, node-seconds",
          "(a) gang placement under contention")
-    slot = PW / float(len(SIZES_A))
+    slot = PW / float(len(xs_a))
     bw = slot * 0.3
     for j, (arm, _label, _c) in enumerate(ARMS):
         for i, d in enumerate(a[arm]):
@@ -375,18 +396,20 @@ def main():
     b, backends, pooled, worst, n_b = panel_b(root)
 
     print("(a) {} gang records from 4-group/results/contention.csv".format(n_a))
-    print("{:<6}{:>4}{:>21}{:>21}{:>15}{:>15}".format(
+    print("{:<10}{:>4}{:>21}{:>21}{:>14}{:>12}{:>12}".format(
         "size", "n", "default med [range]", "Fluence med [range]",
-        "total node-s", "app run, med s"))
+        "total node-s", "run_s d/f", "pending d/f"))
     for i, size in enumerate(SIZES_A):
         d, f = a["default"][i], a["fluence"][i]
         td, tf = by_size["default"][i], by_size["fluence"][i]
-        print("{:<6}{:>4}{:>21}{:>21}{:>15}{:>15}".format(
-            size, d["n"],
+        print("{:<10}{:>4}{:>21}{:>21}{:>14}{:>12}{:>12}".format(
+            "{}{}".format(size, "" if size in PLOT_A else "  (control)"),
+            d["n"],
             "{:.0f} [{:.0f}-{:.0f}]".format(d["med"], d["lo"], d["hi"]),
             "{:.0f} [{:.0f}-{:.0f}]".format(f["med"], f["lo"], f["hi"]),
             "{:.0f} vs {:.0f}".format(td["total"], tf["total"]),
-            "{:.0f} vs {:.0f}".format(td["apprun"], tf["apprun"])))
+            "{:.0f} / {:.0f}".format(td["run"], tf["run"]),
+            "{:.0f} / {:.0f}".format(td["pending"], tf["pending"])))
     print("{:<6}{:>4}{:>21.0f}{:>21.0f}   node-seconds in total".format(
         "all", n_a, totals["default"], totals["fluence"]))
 
