@@ -84,15 +84,10 @@ def panel_a(root):
     path = os.path.join(root, "experiments", "4-group", "results",
                         "contention.csv")
     rows = list(csv.DictReader(open(path)))
-    out, totals, by_size, makespan = {}, {}, {}, {}
+    out, totals, by_size = {}, {}, {}
     for arm, _label, _c in ARMS:
         mine = [r for r in rows if r["scheduler"] == arm]
         totals[arm] = sum(num(r["worker_idle_node_s"]) or 0 for r in mine)
-        # The workload-level result, and the only end-to-end one that holds:
-        # per gang, creation to completion spans 40-385s against 38-356s at
-        # size 4, six gangs a cell, so the medians say nothing. The makespan
-        # is one number per arm with no distribution to overlap.
-        makespan[arm] = max(num(r["done_after_s"]) or 0 for r in mine)
         out[arm], by_size[arm] = [], []
         for size in SIZES_A:
             same = [r for r in mine if int(r["size"]) == size]
@@ -119,7 +114,7 @@ def panel_a(root):
                 got = [v for v in (num(r[key]) for r in same) if v is not None]
                 cell[name] = statistics.median(got) if got else 0.0
             by_size[arm].append(cell)
-    return out, totals, by_size, makespan, len(rows)
+    return out, totals, by_size, len(rows)
 
 
 def panel_b(root):
@@ -171,32 +166,28 @@ def nice_top(v):
 
 
 # ---------------------------------------------------------------- SVG ----
-def render_svg(a, totals, makespan, b, backends, pooled, worst, path,
-               width=690):
+def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
     height = 230
     c = svg.Canvas(width, height)
-    pw, nw, ph = 196, 52, 132
+    pw, ph = 218, 132
     ax, ay = 54, 58
-    mx0 = ax + pw + 62
-    bx, by = mx0 + nw + 74, 58
+    bx, by = 356, 58
 
-    def axes(x, y, top, xs, xlabel, ylabel, title, w=None):
-        w = pw if w is None else w
+    def axes(x, y, top, xs, xlabel, ylabel, title):
         c.text(x - 36, y - 24, title, size=11, weight="bold")
         c.text(x - 36, y - 11, ylabel, size=9, color="#555")
         for i in range(5):
             gy = y + ph - i * ph / 4.0
-            c.line(x, gy, x + w, gy, color="#ececec", width=1)
+            c.line(x, gy, x + pw, gy, color="#ececec", width=1)
             c.text(x - 6, gy + 3, "{:g}".format(top * i / 4.0), size=8,
                    anchor="end", color="#555")
-        c.line(x, y + ph, x + w, y + ph, color="#888", width=1)
+        c.line(x, y + ph, x + pw, y + ph, color="#888", width=1)
         c.line(x, y, x, y + ph, color="#888", width=1)
         for i, s in enumerate(xs):
-            px = x + (i + 0.5) * w / len(xs)
+            px = x + (i + 0.5) * pw / len(xs)
             c.text(px, y + ph + 13, str(s), size=9, anchor="middle")
-        if xlabel:
-            c.text(x + w / 2, y + ph + 27, xlabel, size=9, anchor="middle",
-                   color="#555")
+        c.text(x + pw / 2, y + ph + 27, xlabel, size=9, anchor="middle",
+               color="#555")
 
     # (a) grouped bars
     xs_a, a = drawn_a(a)
@@ -224,25 +215,12 @@ def render_svg(a, totals, makespan, b, backends, pooled, worst, path,
                 c.text(px + bw / 2, ay + ph - d["hi"] / top_a * ph - 4,
                        "{:.0f}".format(v), size=8, anchor="middle",
                        color="#333")
-    # (b) the workload, two bars: one number per arm, no distribution
-    top_m = nice_top(max(makespan.values()))
-    axes(mx0, ay, top_m, [], "", "workload makespan, seconds", "(b)", w=nw)
-    for j, (arm, label, colr) in enumerate(ARMS):
-        v = makespan[arm]
-        h = v / top_m * ph
-        bwm = nw / 2.0 * 0.56
-        pxm = mx0 + (j + 0.5) * nw / 2.0 - bwm / 2
-        c.rect(pxm, ay + ph - h, bwm, h, colr,
-               title="{}: makespan {:.0f} s".format(label, v))
-        c.text(pxm + bwm / 2, ay + ph - h - 4, "{:.0f}".format(v), size=8,
-               anchor="middle", color="#333")
-
-    # (c) lines, one faint per backend, bold median across backends
+    # (b) lines, one faint per backend, bold median across backends
     allv = [v for arm in b for s in b[arm].values() for v in s]
     allv += [d["hi"] for arm in pooled for d in pooled[arm]]
     top_b = nice_top(max(allv))
     axes(bx, by, top_b, SIZES_B, "gang size (pods)",
-         "idle per consumer, seconds", "(c)")
+         "idle per consumer, seconds", "(b)")
 
     def px(i):
         return bx + (i + 0.5) * pw / len(SIZES_B)
@@ -277,21 +255,20 @@ def render_svg(a, totals, makespan, b, backends, pooled, worst, path,
 CHAR_W = 0.106
 
 
-def tikz(a, totals, makespan, b, backends, pooled, worst, wide=False):
+def tikz(a, totals, b, backends, pooled, worst, wide=False):
     # narrow: one IEEE column. wide: a figure* across both, where the same
     # drawing is scaled up rather than down, so \tiny lands near 7pt instead
     # of under 5pt and the panels are actually readable.
     if wide:
-        PW, PH, GAP, NW, target = 4.60, 2.70, 1.35, 1.15, "\\textwidth"
+        PW, PH, GAP, target = 5.00, 2.70, 1.45, "\\textwidth"
     else:
-        PW, PH, GAP, NW, target = 3.55, 2.45, 1.05, 0.95, "\\columnwidth"
+        PW, PH, GAP, target = 3.55, 2.45, 1.05, "\\columnwidth"
     L = []
     add = L.append
     add("% generated by figures/fig-fluence.py, do not edit")
     # the rightmost thing drawn is the series label hanging off panel (b)
-    xb = PW + GAP + NW + GAP
-    right = max(xb + PW + 0.30,
-                xb + (len(SIZES_B) - 0.5) * PW / len(SIZES_B) + 0.08
+    right = max(PW * 2 + GAP + 0.30,
+                PW + GAP + (len(SIZES_B) - 0.5) * PW / len(SIZES_B) + 0.08
                 + max(len(lbl) for _a, lbl, _c in ARMS) * CHAR_W)
     add("\\resizebox{%s}{!}{%%" % target)
     add("\\begin{tikzpicture}[x=1cm,y=1cm]")
@@ -302,8 +279,7 @@ def tikz(a, totals, makespan, b, backends, pooled, worst, wide=False):
     add("\\definecolor{armflu}{HTML}{F47230}")
     col = {"default": "armdef", "fluence": "armflu"}
 
-    def axes(x0, top, xs, xlabel, ylabel, title, w=None):
-        w = PW if w is None else w
+    def axes(x0, top, xs, xlabel, ylabel, title):
         add("\\node[anchor=west,inner sep=0pt] at (%.2f,0.55) "
             "{\\scriptsize\\bfseries %s};" % (x0 - 0.80, title))
         add("\\node[anchor=west,inner sep=0pt] at (%.2f,0.27) "
@@ -311,20 +287,19 @@ def tikz(a, totals, makespan, b, backends, pooled, worst, wide=False):
         for i in range(5):
             gy = -PH + i * PH / 4.0
             add("\\draw[gray!18,line width=0.2pt] (%.2f,%.3f) -- ++(%.2f,0);"
-                % (x0, gy, w))
+                % (x0, gy, PW))
             add("\\node[anchor=east,inner sep=1pt] at (%.2f,%.3f) {\\tiny %g};"
                 % (x0 - 0.05, gy, top * i / 4.0))
         add("\\draw[gray!60,line width=0.3pt] (%.2f,-%.2f) -- ++(%.2f,0);"
-            % (x0, PH, w))
+            % (x0, PH, PW))
         add("\\draw[gray!60,line width=0.3pt] (%.2f,-%.2f) -- ++(0,%.2f);"
             % (x0, PH, PH))
         for i, s in enumerate(xs):
-            cx = x0 + (i + 0.5) * w / len(xs)
+            cx = x0 + (i + 0.5) * PW / len(xs)
             add("\\node[anchor=north,inner sep=2pt] at (%.2f,-%.2f) "
                 "{\\tiny %s};" % (cx, PH, s))
-        if xlabel:
-            add("\\node[anchor=north,inner sep=1pt] at (%.2f,-%.2f) "
-                "{\\tiny %s};" % (x0 + w / 2, PH + 0.26, xlabel))
+        add("\\node[anchor=north,inner sep=1pt] at (%.2f,-%.2f) {\\tiny %s};"
+            % (x0 + PW / 2, PH + 0.26, xlabel))
 
     # (a)
     xs_a, a = drawn_a(a)
@@ -353,27 +328,13 @@ def tikz(a, totals, makespan, b, backends, pooled, worst, wide=False):
                 top = -PH + max(h, d["hi"] / top_a * PH)
                 add("\\node[anchor=south,inner sep=1pt] at (%.3f,%.3f) "
                     "{\\tiny %.0f};" % (mx, top, v))
-    # (b) the workload, two bars
-    xm = PW + GAP
-    top_m = nice_top(max(makespan.values()))
-    axes(xm, top_m, [], "", "workload makespan, seconds", "(b)", w=NW)
-    for j, (arm, _label, _c) in enumerate(ARMS):
-        v = makespan[arm]
-        h = v / top_m * PH
-        bwm = NW / 2.0 * 0.56
-        x = xm + (j + 0.5) * NW / 2.0 - bwm / 2
-        add("\\fill[%s] (%.3f,-%.3f) rectangle ++(%.3f,%.3f);"
-            % (col[arm], x, PH, bwm, h))
-        add("\\node[anchor=south,inner sep=1pt] at (%.3f,%.3f) "
-            "{\\tiny %.0f};" % (x + bwm / 2, -PH + h, v))
-
-    # (c)
-    x0 = xm + NW + GAP
+    # (b)
+    x0 = PW + GAP
     allv = [v for arm in b for s in b[arm].values() for v in s]
     allv += [d["hi"] for arm in pooled for d in pooled[arm]]
     top_b = nice_top(max(allv))
     axes(x0, top_b, SIZES_B, "gang size (pods)",
-         "idle per consumer, seconds", "(c)")
+         "idle per consumer, seconds", "(b)")
 
     def pt(i, v):
         return (x0 + (i + 0.5) * PW / len(SIZES_B), -PH + v / top_b * PH)
@@ -417,7 +378,7 @@ def main():
     args = ap.parse_args()
 
     root = os.path.abspath(args.braket)
-    a, totals, by_size, makespan, n_a = panel_a(root)
+    a, totals, by_size, n_a = panel_a(root)
     b, backends, pooled, worst, n_b = panel_b(root)
 
     print("(a) {} gang records from 4-group/results/contention.csv".format(n_a))
@@ -454,11 +415,10 @@ def main():
               worst["backend"], worst["pods"], worst["idle"], worst["qwait"]))
 
     for out, fn in ((args.tikz, lambda p: open(p, "w").write(
-                        tikz(a, totals, makespan, b, backends, pooled,
-                             worst, wide=args.wide))),
+                        tikz(a, totals, b, backends, pooled, worst,
+                             wide=args.wide))),
                     (args.svg, lambda p: render_svg(
-                        a, totals, makespan, b, backends, pooled,
-                        worst, p))):
+                        a, totals, b, backends, pooled, worst, p))):
         if out:
             d = os.path.dirname(os.path.abspath(out))
             if d:
