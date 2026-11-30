@@ -13,6 +13,15 @@
 set -eu
 cd "$(dirname "$0")"
 
+# Everything (stdout + stderr, every trial's progress lines from
+# experiment.sh) also goes to a log file, so a failure mid-campaign can be
+# read after the fact.
+mkdir -p logs
+LOG="logs/run-$(date +%Y%m%d-%H%M%S).log"
+ln -sf "$(basename "$LOG")" logs/run-latest.log
+exec > >(tee "$LOG") 2>&1
+echo "[run] logging to $LOG" >&2
+
 PLANS="${PLANS:-../busyness/plans}"
 LEVELS="${LEVELS:-idle today x2 x5 x10}"
 
