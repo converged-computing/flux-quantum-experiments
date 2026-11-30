@@ -73,7 +73,15 @@ def panel_a(root):
             vals = [num(r["worker_idle_node_s"]) for r in mine
                     if int(r["size"]) == size]
             vals = [v for v in vals if v is not None]
-            out[arm].append(statistics.mean(vals) if vals else 0.0)
+            # n = 6 per cell (three applications, two reps), so the whisker is
+            # the observed range. An SD over six points invites a reader to
+            # imagine a distribution we did not sample.
+            out[arm].append({
+                "mean": statistics.mean(vals) if vals else 0.0,
+                "lo": min(vals) if vals else 0.0,
+                "hi": max(vals) if vals else 0.0,
+                "n": len(vals),
+            })
     return out, totals, len(rows)
 
 
@@ -97,8 +105,19 @@ def panel_b(root):
     for arm, _label, _c in ARMS:
         series[arm] = {b: [statistics.median(per[(b, arm, s)])
                            for s in SIZES_B] for b in backends}
+    pooled = {}
+    for arm, _label, _c in ARMS:
+        pooled[arm] = []
+        for i, size in enumerate(SIZES_B):
+            vals = sorted(v for b in backends for v in per[(b, arm, size)])
+            # quartiles by the same nearest-rank rule used elsewhere here
+            def q(p):
+                k = min(len(vals) - 1, max(0, int(round(p * (len(vals) - 1)))))
+                return vals[k]
+            pooled[arm].append({"med": statistics.median(vals),
+                                "lo": q(0.25), "hi": q(0.75), "n": len(vals)})
     worst = max(runs, key=lambda r: num(r["mean_consumer_idle_s"]))
-    return series, backends, {
+    return series, backends, pooled, {
         "backend": worst["backend"],
         "pods": int(worst["n_pods"]),
         "idle": num(worst["mean_consumer_idle_s"]),
@@ -115,7 +134,7 @@ def nice_top(v):
 
 
 # ---------------------------------------------------------------- SVG ----
-def render_svg(a, totals, b, backends, worst, path, width=600):
+def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
     height = 230
     c = svg.Canvas(width, height)
     pw, ph = 218, 132
@@ -139,25 +158,35 @@ def render_svg(a, totals, b, backends, worst, path, width=600):
                color="#555")
 
     # (a) grouped bars
-    top_a = nice_top(max(max(v) for v in a.values()))
+    top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
     axes(ax, ay, top_a, SIZES_A, "gang size (nodes)",
          "worker idle, node-seconds", "(a) gang placement under contention")
     slot = pw / float(len(SIZES_A))
     bw = slot * 0.3
     for j, (arm, label, col) in enumerate(ARMS):
-        for i, v in enumerate(a[arm]):
-            h = v / top_a * ph
-            px = ax + i * slot + slot / 2 + (j - 1) * bw - bw / 2 + bw / 2
+        for i, d in enumerate(a[arm]):
+            v, h = d["mean"], d["mean"] / top_a * ph
+            px = ax + i * slot + slot / 2 + (j - 1) * bw
             c.rect(px, ay + ph - h, bw, h, col,
-                   title="{} size {}: {:.1f} node-s".format(label, SIZES_A[i], v))
+                   title="{} size {}: mean {:.1f}, range {:.1f}-{:.1f} "
+                         "node-s (n={})".format(label, SIZES_A[i], v,
+                                                d["lo"], d["hi"], d["n"]))
+            if d["hi"] > d["lo"]:
+                mx, ylo = px + bw / 2, ay + ph - d["lo"] / top_a * ph
+                yhi = ay + ph - d["hi"] / top_a * ph
+                c.line(mx, yhi, mx, ylo, color="#444", width=1)
+                for yy in (yhi, ylo):
+                    c.line(mx - 2.5, yy, mx + 2.5, yy, color="#444", width=1)
             if v > 0:
-                c.text(px + bw / 2, ay + ph - h - 3, "{:.0f}".format(v),
-                       size=8, anchor="middle", color="#333")
+                c.text(px + bw / 2, ay + ph - d["hi"] / top_a * ph - 4,
+                       "{:.0f}".format(v), size=8, anchor="middle",
+                       color="#333")
     c.text(ax + 4, ay + 12, "total over 18 gangs: {:.0f} vs {:.0f} node-s"
            .format(totals["default"], totals["fluence"]), size=8, color="#555")
 
     # (b) lines, one faint per backend, bold median across backends
     allv = [v for arm in b for s in b[arm].values() for v in s]
+    allv += [d["hi"] for arm in pooled for d in pooled[arm]]
     top_b = nice_top(max(allv))
     axes(bx, by, top_b, SIZES_B, "gang size (pods)",
          "idle per consumer, seconds", "(b) across five backends")
@@ -172,17 +201,21 @@ def render_svg(a, totals, b, backends, worst, path, width=600):
         for name, vals in b[arm].items():
             c.polyline([(px(i), py(v)) for i, v in enumerate(vals)],
                        col, width=0.9, opacity=0.33)
-        med = [statistics.median([b[arm][n][i] for n in backends])
-               for i in range(len(SIZES_B))]
+        med = [d["med"] for d in pooled[arm]]
+        for i, d in enumerate(pooled[arm]):
+            if d["hi"] > d["lo"]:
+                c.line(px(i), py(d["hi"]), px(i), py(d["lo"]),
+                       color=col, width=1.2)
+                for yy in (d["hi"], d["lo"]):
+                    c.line(px(i) - 2.5, py(yy), px(i) + 2.5, py(yy),
+                           color=col, width=1.2)
         c.polyline([(px(i), py(v)) for i, v in enumerate(med)], col, width=2.2)
         for i, v in enumerate(med):
             c.circle(px(i), py(v), 3, col)
         c.text(px(len(SIZES_B) - 1) + 6, py(med[-1]) + 3, label, size=8,
                color=col)
-    dmed = [statistics.median([b["default"][n][i] for n in backends])
-            for i in range(len(SIZES_B))]
-    fmed = [statistics.median([b["fluence"][n][i] for n in backends])
-            for i in range(len(SIZES_B))]
+    dmed = [d["med"] for d in pooled["default"]]
+    fmed = [d["med"] for d in pooled["fluence"]]
     for i in range(len(SIZES_B)):
         c.text(px(i), by - 4, "{:.1f}x".format(dmed[i] / fmed[i]), size=8,
                anchor="middle", color="#333")
@@ -190,7 +223,7 @@ def render_svg(a, totals, b, backends, worst, path, width=600):
 
 
 # --------------------------------------------------------------- TikZ ----
-def tikz(a, totals, b, backends, worst):
+def tikz(a, totals, b, backends, pooled, worst):
     PW, PH = 3.55, 2.45          # one panel's plot area, cm
     GAP = 1.05
     L = []
@@ -228,20 +261,30 @@ def tikz(a, totals, b, backends, worst):
             % (x0 + PW / 2, PH + 0.26, xlabel))
 
     # (a)
-    top_a = nice_top(max(max(v) for v in a.values()))
+    top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
     axes(0.0, top_a, SIZES_A, "gang size (nodes)",
          "worker idle, node-seconds", "(a) gang placement under contention")
     slot = PW / float(len(SIZES_A))
     bw = slot * 0.3
     for j, (arm, _label, _c) in enumerate(ARMS):
-        for i, v in enumerate(a[arm]):
+        for i, d in enumerate(a[arm]):
+            v = d["mean"]
             h = v / top_a * PH
             x = i * slot + slot / 2 + (j - 1) * bw
             add("\\fill[%s] (%.3f,-%.3f) rectangle ++(%.3f,%.3f);"
                 % (col[arm], x, PH, bw, h))
+            mx = x + bw / 2
+            if d["hi"] > d["lo"]:
+                ylo, yhi = -PH + d["lo"] / top_a * PH, -PH + d["hi"] / top_a * PH
+                add("\\draw[gray!85,line width=0.3pt] (%.3f,%.3f) -- (%.3f,%.3f);"
+                    % (mx, ylo, mx, yhi))
+                for yy in (ylo, yhi):
+                    add("\\draw[gray!85,line width=0.3pt] (%.3f,%.3f) -- ++(0.07,0);"
+                        % (mx - 0.035, yy))
             if v > 0:
+                top = -PH + max(h, d["hi"] / top_a * PH)
                 add("\\node[anchor=south,inner sep=1pt] at (%.3f,%.3f) "
-                    "{\\tiny %.0f};" % (x + bw / 2, -PH + h, v))
+                    "{\\tiny %.0f};" % (mx, top, v))
     add("\\node[anchor=north west,inner sep=1pt,text=gray!70] at "
         "(%.2f,%.2f) {\\tiny total over 18 gangs: %.0f vs %.0f node-s};"
         % (0.06, -0.06, totals["default"], totals["fluence"]))
@@ -249,6 +292,7 @@ def tikz(a, totals, b, backends, worst):
     # (b)
     x0 = PW + GAP
     allv = [v for arm in b for s in b[arm].values() for v in s]
+    allv += [d["hi"] for arm in pooled for d in pooled[arm]]
     top_b = nice_top(max(allv))
     axes(x0, top_b, SIZES_B, "gang size (pods)",
          "idle per consumer, seconds", "(b) across five backends")
@@ -262,8 +306,16 @@ def tikz(a, totals, b, backends, worst):
                               for i, v in enumerate(vals))
             add("\\draw[%s,opacity=0.33,line width=0.25pt] %s;"
                 % (col[arm], pts))
-        med = [statistics.median([b[arm][n][i] for n in backends])
-               for i in range(len(SIZES_B))]
+        med = [d["med"] for d in pooled[arm]]
+        for i, d in enumerate(pooled[arm]):
+            if d["hi"] > d["lo"]:
+                xl, ylo = pt(i, d["lo"])
+                _x, yhi = pt(i, d["hi"])
+                add("\\draw[%s,line width=0.3pt] (%.3f,%.3f) -- (%.3f,%.3f);"
+                    % (col[arm], xl, ylo, xl, yhi))
+                for yy in (ylo, yhi):
+                    add("\\draw[%s,line width=0.3pt] (%.3f,%.3f) -- ++(0.07,0);"
+                        % (col[arm], xl - 0.035, yy))
         pts = " -- ".join("(%.3f,%.3f)" % pt(i, v) for i, v in enumerate(med))
         add("\\draw[%s,line width=0.8pt] %s;" % (col[arm], pts))
         for i, v in enumerate(med):
@@ -272,10 +324,8 @@ def tikz(a, totals, b, backends, worst):
         last = pt(len(SIZES_B) - 1, med[-1])
         add("\\node[anchor=west,inner sep=2pt,text=%s] at (%.3f,%.3f) "
             "{\\tiny %s};" % (col[arm], last[0], last[1], label))
-    dmed = [statistics.median([b["default"][n][i] for n in backends])
-            for i in range(len(SIZES_B))]
-    fmed = [statistics.median([b["fluence"][n][i] for n in backends])
-            for i in range(len(SIZES_B))]
+    dmed = [d["med"] for d in pooled["default"]]
+    fmed = [d["med"] for d in pooled["fluence"]]
     for i in range(len(SIZES_B)):
         add("\\node[anchor=south,inner sep=1pt] at (%.3f,%.2f) "
             "{\\tiny %.1f$\\times$};"
@@ -294,32 +344,39 @@ def main():
 
     root = os.path.abspath(args.braket)
     a, totals, n_a = panel_a(root)
-    b, backends, worst, n_b = panel_b(root)
+    b, backends, pooled, worst, n_b = panel_b(root)
 
     print("(a) {} gang records from 4-group/results/contention.csv".format(n_a))
-    print("{:<10}{:>8}{:>14}{:>14}".format("size", "n", "default", "Fluence"))
-    for i, s in enumerate(SIZES_A):
-        print("{:<10}{:>8}{:>14.1f}{:>14.1f}".format(
-            s, 12, a["default"][i], a["fluence"][i]))
+    print("{:<8}{:>5}{:>22}{:>22}".format(
+        "size", "n", "default mean [range]", "Fluence mean [range]"))
+    for i, size in enumerate(SIZES_A):
+        d, f = a["default"][i], a["fluence"][i]
+        print("{:<8}{:>5}{:>22}{:>22}".format(
+            size, d["n"],
+            "{:.1f} [{:.0f}-{:.0f}]".format(d["mean"], d["lo"], d["hi"]),
+            "{:.1f} [{:.0f}-{:.0f}]".format(f["mean"], f["lo"], f["hi"])))
     print("{:<10}{:>8}{:>14.0f}{:>14.0f}   node-seconds in total".format(
         "all", n_a, totals["default"], totals["fluence"]))
 
     print("\n(b) {} runs from 2-gang/results, {} backends: {}".format(
         n_b, len(backends), ", ".join(backends)))
-    print("{:<10}{:>14}{:>14}{:>10}".format(
-        "pods", "default", "Fluence", "ratio"))
-    for i, s in enumerate(SIZES_B):
-        d = statistics.median([b["default"][n][i] for n in backends])
-        f = statistics.median([b["fluence"][n][i] for n in backends])
-        print("{:<10}{:>14.2f}{:>14.2f}{:>9.2f}x".format(s, d, f, d / f))
+    print("{:<8}{:>5}{:>22}{:>22}{:>9}".format(
+        "pods", "n", "default med [IQR]", "Fluence med [IQR]", "ratio"))
+    for i, size in enumerate(SIZES_B):
+        d, f = pooled["default"][i], pooled["fluence"][i]
+        print("{:<8}{:>5}{:>22}{:>22}{:>8.2f}x".format(
+            size, d["n"],
+            "{:.2f} [{:.1f}-{:.1f}]".format(d["med"], d["lo"], d["hi"]),
+            "{:.2f} [{:.1f}-{:.1f}]".format(f["med"], f["lo"], f["hi"]),
+            d["med"] / f["med"]))
     print("\nlargest single run: {} n={} idled {:.0f} s per consumer "
           "behind a {:.0f} s device queue".format(
               worst["backend"], worst["pods"], worst["idle"], worst["qwait"]))
 
     for out, fn in ((args.tikz, lambda p: open(p, "w").write(
-                        tikz(a, totals, b, backends, worst))),
+                        tikz(a, totals, b, backends, pooled, worst))),
                     (args.svg, lambda p: render_svg(
-                        a, totals, b, backends, worst, p))):
+                        a, totals, b, backends, pooled, worst, p))):
         if out:
             d = os.path.dirname(os.path.abspath(out))
             if d:
