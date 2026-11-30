@@ -55,9 +55,38 @@ grep -q "FLUENCE_SIDECAR_PULL_POLICY" "$FLUENCE/pkg/webhook/handlers/quantum.go"
 
 say "=== 1. kind cluster ($CLUSTER): $NODE_IMAGE + the repo's gang-gate config ==="
 say "    (gang scheduling needs kind >= v0.32.0; you have: $(kind version))"
-kind get clusters 2>/dev/null | grep -qx "$CLUSTER" \
-    || kind create cluster --name "$CLUSTER" --image "$NODE_IMAGE" \
-         --config "$FLUENCE/deploy/kind-config.yaml"
+
+# Preflight: inotify limits. The Linux defaults (max_user_instances=128,
+# max_user_watches=65536) are kind's best-documented bootstrap killer for a
+# multi-node cluster: every node's kubelet/etcd/apiserver shares root's
+# budget, something hits "too many open files", and kubeadm times out with
+# connection refused on 6443. Raise to the values the kind docs recommend.
+inst=$(sysctl -n fs.inotify.max_user_instances 2>/dev/null || echo 0)
+wat=$(sysctl -n fs.inotify.max_user_watches 2>/dev/null || echo 0)
+if [ "$inst" -lt 512 ] || [ "$wat" -lt 524288 ]; then
+    say "inotify limits too low for kind (instances=$inst watches=$wat); raising to 512/524288"
+    SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo"
+    $SUDO sysctl -w fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288 || {
+        say "FAIL: could not raise inotify limits; run as root:"
+        say "  sysctl -w fs.inotify.max_user_instances=512 fs.inotify.max_user_watches=524288"
+        exit 1
+    }
+fi
+
+if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
+    # --retain keeps the node containers on failure, so the REAL error (the
+    # apiserver/etcd's own log, not kubeadm's connection-refused spam) can be
+    # exported into logs/ and read after the fact.
+    if ! kind create cluster --name "$CLUSTER" --image "$NODE_IMAGE" \
+             --config "$FLUENCE/deploy/kind-config.yaml" --retain; then
+        crash="logs/kind-crash-$(date +%Y%m%d-%H%M%S)"
+        say "kind bootstrap FAILED; exporting node logs to $crash"
+        kind export logs "$crash" --name "$CLUSTER" || true
+        kind delete cluster --name "$CLUSTER" || true
+        say "FAIL: see $crash (apiserver: */containers/kube-apiserver*.log, kubelet: */kubelet.log)"
+        exit 1
+    fi
+fi
 kubectl config use-context "kind-$CLUSTER" >/dev/null
 
 say "=== 2. images, built from $FLUENCE and loaded into kind ==="
