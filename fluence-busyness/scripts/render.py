@@ -43,7 +43,11 @@ def pod(name, trial_id, role, index, args, command, quantum, group, size):
     env = ""
     if quantum and role == "scout":
         # valueFrom/configMapKeyRef is what the webhook propagates onto the
-        # sidecar, where the mock provider reads it
+        # sidecar, where the mock provider reads it. FLUENCE_POLL_INTERVAL
+        # rides along because the sidecar IMAGE ships 30 (polite to real,
+        # billed vendor status APIs), which would put up to 30s of pure
+        # detection latency on every gang; against the in-process mock a
+        # poll is free, so the trials use the documented default.
         env = f"""
       env:
         - name: FLUENCE_MOCK_QUEUE
@@ -51,7 +55,9 @@ def pod(name, trial_id, role, index, args, command, quantum, group, size):
         - name: FLUENCE_MOCK_SERVICE_TIME
           valueFrom: {{configMapKeyRef: {{name: {trial_id}, key: service}}}}
         - name: FLUENCE_MOCK_BASE_OVERHEAD
-          valueFrom: {{configMapKeyRef: {{name: {trial_id}, key: overhead}}}}"""
+          valueFrom: {{configMapKeyRef: {{name: {trial_id}, key: overhead}}}}
+        - name: FLUENCE_POLL_INTERVAL
+          valueFrom: {{configMapKeyRef: {{name: {trial_id}, key: poll}}}}"""
     resources = ""
     if quantum:
         resources = f"""
@@ -96,6 +102,8 @@ def main():
     ap.add_argument("--service", type=float, default=0.1)
     ap.add_argument("--overhead", type=float, default=5.0)
     ap.add_argument("--work", type=float, default=5.0)
+    ap.add_argument("--poll", type=int, default=2,
+                    help="sidecar FLUENCE_POLL_INTERVAL (the image bakes 30)")
     args = ap.parse_args()
 
     wait = args.overhead + args.depth * args.service
@@ -113,6 +121,7 @@ data:
   queue: "{args.depth:g}"
   service: "{args.service:g}"
   overhead: "{args.overhead:g}"
+  poll: "{args.poll}"
 """
     ]
     for i in range(args.size):
