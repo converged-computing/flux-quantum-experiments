@@ -78,6 +78,11 @@ PLOT_A = [2, 4]
 # contribute their whole span, which is the point: they only wait.
 WORK_RE = re.compile(r"working; sleep ([0-9.]+)")
 
+# the plan files call the as-measured level "today"; the paper calls it
+# "current". Display name only -- filenames and keys keep "today".
+LABEL_B = {"today": "current"}
+
+
 
 def drawn_a(a):
     """Panel (a) restricted to the sizes worth drawing."""
@@ -262,7 +267,8 @@ def render_svg(a, totals, levels, dots, stats, path, width=600):
     # (b) the replay: dots + means, log y
     lo_e, hi_e = log_range(dots)
     frame(bx, by, "(b)", "idle per gang, core-seconds")
-    xcats(bx, by, levels, "busy-ness (scaling of measured Forte-1)")
+    xcats(bx, by, [LABEL_B.get(l, l) for l in levels],
+          "busy-ness (scaling of measured Forte-1)")
 
     def py(v):
         f = (math.log10(max(v, 10.0 ** lo_e)) - lo_e) / float(hi_e - lo_e)
@@ -371,7 +377,8 @@ def tikz(a, totals, levels, dots, stats, wide=False):
     x0 = PW + GAP
     lo_e, hi_e = log_range(dots)
     head(x0, "(b)", "idle per gang, core-seconds")
-    xcats(x0, levels, "busy-ness (scaling of measured Forte-1)")
+    xcats(x0, [LABEL_B.get(l, l) for l in levels],
+          "busy-ness (scaling of measured Forte-1)")
 
     def py(v):
         f = (math.log10(max(v, 10.0 ** lo_e)) - lo_e) / float(hi_e - lo_e)
