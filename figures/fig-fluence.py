@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The Kubernetes figures: what gang placement costs when it is not atomic.
+"""The Kubernetes figure: gang placement, then the busy-ness replay.
 
     ./fig-fluence.py --braket ../../quantum-braket \\
         --wide --tikz out/fluence.tex --svg out/fluence.svg
 
-Reads, and never writes, two experiments in the quantum-braket repository:
+Reads, and never writes, two experiments:
 
-  (a) experiments/4-group/results/contention.csv
+  (a) <braket>/experiments/4-group/results/contention.csv
       18 gangs per scheduler (3 applications x sizes 1, 2, 4, x2 reps) run
       under contention. Panel (a) plots median worker idle node-seconds per
       gang against gang size, which is the quantity the cluster pays when a
@@ -14,42 +14,51 @@ Reads, and never writes, two experiments in the quantum-braket repository:
       one default gang of six idled 93 node-seconds and the other five
       idled 0 or 1, so the mean reports a separation that is one gang.
 
-  (b) experiments/2-gang/results/combined-<backend>-<arm>-n<pods>-*.csv
-      5 backends x 2 schedulers x 3 gang sizes x 5 repeats. Panel (b) plots
-      the median per-consumer idle seconds against gang size, one faint line
-      per backend and the across-backend median in bold.
+  (b) ../fluence-busyness/results/raw/*.json
+      The busy-ness replay: 20 trials x 5 levels x 2 arms, both arms
+      Fluence-scheduled gangs of four replaying the same committed draw
+      (seed 20261128, the draws of the Flux sweep). Panel (b) plots idle
+      core-seconds per gang: for every pod, the span the kubelet reports
+      minus the classical work its command actually did (parsed from the
+      command itself), summed over the gang. One busybox pod stands in
+      for a one-core worker, so pod idle time is core idle time. The
+      ungated arm holds all four pods through the simulated vendor wait;
+      the coscheduled arm exposes only the scout. Log y: the levels span
+      two orders of magnitude by construction.
 
-Panel (b) is the one worth having. Plotting total idle against gang size
-only shows that more workers idle for longer, which is arithmetic. Per
-consumer, the default scheduler is flat and Fluence rises, so Fluence's
-advantage narrows as gangs grow: that is a real limitation and it is
-invisible in the total.
-
-One run is excluded from no statistic and dominates any mean it enters: an
-iqm_emerald gang of 3 under the default scheduler whose consumers idled
-9,580 s because the real device had a 9,575 s queue. Medians are used
-throughout so it neither distorts nor disappears; the caption should report
-it, because it is the paper's own argument happening by accident.
+The metric is the same in both panels -- time the gang's pods sat
+allocated and not working -- in node-seconds for (a), core-seconds for
+(b). Means with 95% bootstrap CIs in (b) because the replay's long tail
+is the result; medians in (a) because n=6 per cell.
 """
 
 import argparse
 import csv
 import glob
+import json
+import math
 import os
+import random
 import re
 import statistics
 import sys
 
-sys.path.insert(0, os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "queues", "scripts"))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(_HERE), "queues", "scripts"))
+sys.path.insert(0, os.path.join(os.path.dirname(_HERE), "fluence-busyness",
+                                "scripts"))
 import svg  # noqa: E402
+from analyze import LEVEL_ORDER, pod_span  # noqa: E402  (fluence-busyness)
 
 # the paper's arm colours: baseline/default blue, the held arm orange
 DEFAULT_C = "#255DE0"
 FLUENCE_C = "#F47230"
 ARMS = [("default", "default", DEFAULT_C),
         ("fluence", "Fluence", FLUENCE_C)]
+# panel (b): the same semantic split, without-the-mechanism blue,
+# with-the-mechanism orange
+ARMS_B = [("baseline", "ungated", DEFAULT_C),
+          ("coscheduled", "coscheduled", FLUENCE_C)]
 # What belongs in a figure is the data. The run totals and the arm-to-arm
 # ratios are sentences, and they are better sentences in the Results; the
 # panel titles only repeated the y-axis labels. All three are gone from the
@@ -62,7 +71,12 @@ SIZES_A = [1, 2, 4]
 # third of the panel for two invisible bars. The control's real content is
 # on another metric (median pending 80s default against 60s Fluence).
 PLOT_A = [2, 4]
-SIZES_B = [3, 5, 9]
+
+# the classical work a pod did, read off its own command ("... working;
+# sleep 5"): subtracted from its span so the panel shows idle, not
+# occupancy. The scout and the baseline's submitter match nothing and
+# contribute their whole span, which is the point: they only wait.
+WORK_RE = re.compile(r"working; sleep ([0-9.]+)")
 
 
 def drawn_a(a):
@@ -117,44 +131,60 @@ def panel_a(root):
     return out, totals, by_size, len(rows)
 
 
-def panel_b(root):
-    """Median per-consumer idle seconds, by gang size, scheduler, backend."""
-    pattern = os.path.join(root, "experiments", "2-gang", "results",
-                           "combined-*-n[0-9]*.csv")
-    runs = []
-    for path in glob.glob(pattern):
-        for r in csv.DictReader(open(path)):
-            if r.get("scheduler") and num(r.get("mean_consumer_idle_s")):
-                runs.append(r)
-    per = {}
-    for r in runs:
-        key = (r["backend"], r["scheduler"], int(r["n_pods"]))
-        per.setdefault(key, []).append(num(r["mean_consumer_idle_s"]))
-    backends = sorted({b for b, a, n in per
-                       if all((b, arm, s) in per
-                              for arm, _l, _c in ARMS for s in SIZES_B)})
-    series = {}
-    for arm, _label, _c in ARMS:
-        series[arm] = {b: [statistics.median(per[(b, arm, s)])
-                           for s in SIZES_B] for b in backends}
-    pooled = {}
-    for arm, _label, _c in ARMS:
-        pooled[arm] = []
-        for i, size in enumerate(SIZES_B):
-            vals = sorted(v for b in backends for v in per[(b, arm, size)])
-            # quartiles by the same nearest-rank rule used elsewhere here
-            def q(p):
-                k = min(len(vals) - 1, max(0, int(round(p * (len(vals) - 1)))))
-                return vals[k]
-            pooled[arm].append({"med": statistics.median(vals),
-                                "lo": q(0.25), "hi": q(0.75), "n": len(vals)})
-    worst = max(runs, key=lambda r: num(r["mean_consumer_idle_s"]))
-    return series, backends, pooled, {
-        "backend": worst["backend"],
-        "pods": int(worst["n_pods"]),
-        "idle": num(worst["mean_consumer_idle_s"]),
-        "qwait": num(worst.get("qpu_queue_wait_s")),
-    }, len(runs)
+def boot_ci_mean(xs, n=10000, seed=7):
+    rng = random.Random(seed)
+    reps = sorted(statistics.fmean(rng.choices(xs, k=len(xs))) for _ in range(n))
+    return reps[int(0.025 * n)], reps[int(0.975 * n)]
+
+
+def gang_idle(path):
+    """One raw arm JSON -> (idle core-seconds, every pod Succeeded)."""
+    with open(path) as f:
+        pods = json.load(f).get("items", [])
+    idle, ok = 0.0, bool(pods)
+    for pod in pods:
+        span = pod_span(pod)
+        if span is None:
+            return None, False
+        start, end, succeeded = span
+        ok = ok and succeeded
+        cmd = " ".join(pod["spec"]["containers"][0].get("command") or [])
+        m = WORK_RE.search(cmd)
+        idle += max(0.0, (end - start) - (float(m.group(1)) if m else 0.0))
+    return idle, ok
+
+
+def panel_b(results):
+    """Idle core-seconds per gang, per level and arm, trials paired."""
+    per = {}   # (level, arm) -> {trial: idle}
+    censored = 0
+    for path in sorted(glob.glob(os.path.join(results, "raw", "*.json"))):
+        level, trial, arm = os.path.basename(path)[: -len(".json")].rsplit(
+            "-", 2)
+        idle, ok = gang_idle(path)
+        if not ok:
+            censored += 1
+            continue
+        per.setdefault((level, arm), {})[trial] = idle
+    levels = sorted({lv for lv, _ in per},
+                    key=lambda l: LEVEL_ORDER.get(l, 99))
+    dots, stats = {}, {}
+    for arm, _label, _c in ARMS_B:
+        for level in levels:
+            xs = sorted(per.get((level, arm), {}).values())
+            mean = statistics.fmean(xs)
+            lo, hi = boot_ci_mean(xs)
+            dots[(level, arm)] = xs
+            stats[(level, arm)] = {"mean": mean, "lo": lo, "hi": hi,
+                                   "med": statistics.median(xs), "n": len(xs)}
+    saved = {}
+    for level in levels:
+        base = per.get((level, "baseline"), {})
+        cos = per.get((level, "coscheduled"), {})
+        diff = [base[t] - cos[t] for t in base if t in cos]
+        saved[level] = {"mean": statistics.fmean(diff),
+                        "med": statistics.median(diff), "n": len(diff)}
+    return levels, dots, stats, saved, censored
 
 
 def nice_top(v):
@@ -165,36 +195,49 @@ def nice_top(v):
     return float(int(v / 100 + 1) * 100)
 
 
+def log_range(dots):
+    """(lo decade exponent, top as a log10 float) with 15% headroom.
+
+    The top is not rounded up to a full decade: the x10 tail ends a
+    little over 1000 and an axis to 10000 would park the whole panel in
+    its bottom two-thirds.
+    """
+    vals = [v for xs in dots.values() for v in xs if v > 0]
+    return (int(math.floor(math.log10(min(vals)))),
+            math.log10(max(vals) * 1.15))
+
+
 # ---------------------------------------------------------------- SVG ----
-def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
+def render_svg(a, totals, levels, dots, stats, path, width=600):
     height = 230
     c = svg.Canvas(width, height)
     pw, ph = 218, 132
     ax, ay = 54, 58
     bx, by = 356, 58
 
-    def axes(x, y, top, xs, xlabel, ylabel, title):
+    def frame(x, y, title, ylabel):
         c.text(x - 36, y - 24, title, size=11, weight="bold")
         c.text(x - 36, y - 11, ylabel, size=9, color="#555")
-        for i in range(5):
-            gy = y + ph - i * ph / 4.0
-            c.line(x, gy, x + pw, gy, color="#ececec", width=1)
-            c.text(x - 6, gy + 3, "{:g}".format(top * i / 4.0), size=8,
-                   anchor="end", color="#555")
         c.line(x, y + ph, x + pw, y + ph, color="#888", width=1)
         c.line(x, y, x, y + ph, color="#888", width=1)
+
+    def xcats(x, y, xs, xlabel):
         for i, s in enumerate(xs):
             px = x + (i + 0.5) * pw / len(xs)
             c.text(px, y + ph + 13, str(s), size=9, anchor="middle")
         c.text(x + pw / 2, y + ph + 27, xlabel, size=9, anchor="middle",
                color="#555")
 
-    # (a) grouped bars
+    # (a) grouped bars, linear y
     xs_a, a = drawn_a(a)
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
-    axes(ax, ay, top_a, xs_a, "gang size (nodes)",
-         "worker idle per gang, node-seconds",
-         "(a)")
+    frame(ax, ay, "(a)", "worker idle per gang, node-seconds")
+    for i in range(5):
+        gy = ay + ph - i * ph / 4.0
+        c.line(ax, gy, ax + pw, gy, color="#ececec", width=1)
+        c.text(ax - 6, gy + 3, "{:g}".format(top_a * i / 4.0), size=8,
+               anchor="end", color="#555")
+    xcats(ax, ay, xs_a, "gang size (nodes)")
     slot = pw / float(len(xs_a))
     bw = slot * 0.3
     for j, (arm, label, col) in enumerate(ARMS):
@@ -215,47 +258,44 @@ def render_svg(a, totals, b, backends, pooled, worst, path, width=600):
                 c.text(px + bw / 2, ay + ph - d["hi"] / top_a * ph - 4,
                        "{:.0f}".format(v), size=8, anchor="middle",
                        color="#333")
-    # (b) lines, one faint per backend, bold median across backends
-    allv = [v for arm in b for s in b[arm].values() for v in s]
-    allv += [d["hi"] for arm in pooled for d in pooled[arm]]
-    top_b = nice_top(max(allv))
-    axes(bx, by, top_b, SIZES_B, "gang size (pods)",
-         "idle per consumer, seconds", "(b)")
 
-    def px(i):
-        return bx + (i + 0.5) * pw / len(SIZES_B)
+    # (b) the replay: dots + means, log y
+    lo_e, hi_e = log_range(dots)
+    frame(bx, by, "(b)", "idle per gang, core-seconds")
+    xcats(bx, by, levels, "busy-ness (scaling of measured Forte-1)")
 
     def py(v):
-        return by + ph - v / top_b * ph
+        f = (math.log10(max(v, 10.0 ** lo_e)) - lo_e) / float(hi_e - lo_e)
+        return by + ph - f * ph
 
-    for arm, label, col in ARMS:
-        for name, vals in b[arm].items():
-            c.polyline([(px(i), py(v)) for i, v in enumerate(vals)],
-                       col, width=0.9, opacity=0.33)
-        med = [d["med"] for d in pooled[arm]]
-        for i, d in enumerate(pooled[arm]):
-            if d["hi"] > d["lo"]:
-                c.line(px(i), py(d["hi"]), px(i), py(d["lo"]),
-                       color=col, width=1.2)
-                for yy in (d["hi"], d["lo"]):
-                    c.line(px(i) - 2.5, py(yy), px(i) + 2.5, py(yy),
-                           color=col, width=1.2)
-        c.polyline([(px(i), py(v)) for i, v in enumerate(med)], col, width=2.2)
-        for i, v in enumerate(med):
-            c.circle(px(i), py(v), 3, col)
-        c.text(px(len(SIZES_B) - 1) + 6, py(med[-1]) + 3, label, size=8,
-               color=col)
+    for e in range(lo_e, int(math.floor(hi_e)) + 1):
+        c.line(bx, py(10.0 ** e), bx + pw, py(10.0 ** e),
+               color="#ececec", width=1)
+        c.text(bx - 6, py(10.0 ** e) + 3, "{:g}".format(10.0 ** e),
+               size=8, anchor="end", color="#555")
+        for m in (2, 5):
+            v = m * 10.0 ** e
+            if math.log10(v) < hi_e:
+                c.line(bx, py(v), bx + pw, py(v), color="#f6f6f6", width=1)
+    slot = pw / float(len(levels))
+    rng = random.Random(11)
+    for arm, label, col in ARMS_B:
+        offs = -0.17 if arm == "baseline" else 0.17
+        for i, level in enumerate(levels):
+            cx = bx + (i + 0.5) * slot + offs * slot
+            for v in dots[(level, arm)]:
+                c.circle(cx + rng.uniform(-0.06, 0.06) * slot, py(v), 1.6,
+                         col, opacity=0.4)
+            d = stats[(level, arm)]
+            c.line(cx, py(d["hi"]), cx, py(d["lo"]), color=col, width=1.4)
+            c.circle(cx, py(d["mean"]), 3, col)
+        c.text(bx + 4, by + 10 + 11 * (arm == "coscheduled"), label,
+               size=8, color=col)
     return c.save(path)
 
 
 # --------------------------------------------------------------- TikZ ----
-# \tiny ttfamily is about this wide per character at the drawing scale. Used
-# only to reserve room for the series labels in the bounding box, which
-# \resizebox then fits to the target width: a bad estimate cannot overflow.
-CHAR_W = 0.106
-
-
-def tikz(a, totals, b, backends, pooled, worst, wide=False):
+def tikz(a, totals, levels, dots, stats, wide=False):
     # narrow: one IEEE column. wide: a figure* across both, where the same
     # drawing is scaled up rather than down, so \tiny lands near 7pt instead
     # of under 5pt and the panels are actually readable.
@@ -266,34 +306,27 @@ def tikz(a, totals, b, backends, pooled, worst, wide=False):
     L = []
     add = L.append
     add("% generated by figures/fig-fluence.py, do not edit")
-    # the rightmost thing drawn is the series label hanging off panel (b)
-    right = max(PW * 2 + GAP + 0.30,
-                PW + GAP + (len(SIZES_B) - 0.5) * PW / len(SIZES_B) + 0.08
-                + max(len(lbl) for _a, lbl, _c in ARMS) * CHAR_W)
     add("\\resizebox{%s}{!}{%%" % target)
     add("\\begin{tikzpicture}[x=1cm,y=1cm]")
     add("\\useasboundingbox (-0.95,0.72) rectangle (%.2f,-%.2f);"
-        % (right, PH + 0.80))
+        % (PW * 2 + GAP + 0.30, PH + 0.80))
     add("\\scriptsize")
     add("\\definecolor{armdef}{HTML}{255DE0}")
     add("\\definecolor{armflu}{HTML}{F47230}")
-    col = {"default": "armdef", "fluence": "armflu"}
+    col = {"default": "armdef", "fluence": "armflu",
+           "baseline": "armdef", "coscheduled": "armflu"}
 
-    def axes(x0, top, xs, xlabel, ylabel, title):
+    def head(x0, title, ylabel):
         add("\\node[anchor=west,inner sep=0pt] at (%.2f,0.55) "
             "{\\scriptsize\\bfseries %s};" % (x0 - 0.80, title))
         add("\\node[anchor=west,inner sep=0pt] at (%.2f,0.27) "
             "{\\tiny %s};" % (x0 - 0.80, ylabel))
-        for i in range(5):
-            gy = -PH + i * PH / 4.0
-            add("\\draw[gray!18,line width=0.2pt] (%.2f,%.3f) -- ++(%.2f,0);"
-                % (x0, gy, PW))
-            add("\\node[anchor=east,inner sep=1pt] at (%.2f,%.3f) {\\tiny %g};"
-                % (x0 - 0.05, gy, top * i / 4.0))
         add("\\draw[gray!60,line width=0.3pt] (%.2f,-%.2f) -- ++(%.2f,0);"
             % (x0, PH, PW))
         add("\\draw[gray!60,line width=0.3pt] (%.2f,-%.2f) -- ++(0,%.2f);"
             % (x0, PH, PH))
+
+    def xcats(x0, xs, xlabel):
         for i, s in enumerate(xs):
             cx = x0 + (i + 0.5) * PW / len(xs)
             add("\\node[anchor=north,inner sep=2pt] at (%.2f,-%.2f) "
@@ -304,9 +337,14 @@ def tikz(a, totals, b, backends, pooled, worst, wide=False):
     # (a)
     xs_a, a = drawn_a(a)
     top_a = nice_top(max(d["hi"] for v in a.values() for d in v))
-    axes(0.0, top_a, xs_a, "gang size (nodes)",
-         "worker idle per gang, node-seconds",
-         "(a)")
+    head(0.0, "(a)", "worker idle per gang, node-seconds")
+    for i in range(5):
+        gy = -PH + i * PH / 4.0
+        add("\\draw[gray!18,line width=0.2pt] (0.00,%.3f) -- ++(%.2f,0);"
+            % (gy, PW))
+        add("\\node[anchor=east,inner sep=1pt] at (-0.05,%.3f) {\\tiny %g};"
+            % (gy, top_a * i / 4.0))
+    xcats(0.0, xs_a, "gang size (nodes)")
     slot = PW / float(len(xs_a))
     bw = slot * 0.3
     for j, (arm, _label, _c) in enumerate(ARMS):
@@ -328,41 +366,44 @@ def tikz(a, totals, b, backends, pooled, worst, wide=False):
                 top = -PH + max(h, d["hi"] / top_a * PH)
                 add("\\node[anchor=south,inner sep=1pt] at (%.3f,%.3f) "
                     "{\\tiny %.0f};" % (mx, top, v))
-    # (b)
+
+    # (b) the replay: dots + means, log y
     x0 = PW + GAP
-    allv = [v for arm in b for s in b[arm].values() for v in s]
-    allv += [d["hi"] for arm in pooled for d in pooled[arm]]
-    top_b = nice_top(max(allv))
-    axes(x0, top_b, SIZES_B, "gang size (pods)",
-         "idle per consumer, seconds", "(b)")
+    lo_e, hi_e = log_range(dots)
+    head(x0, "(b)", "idle per gang, core-seconds")
+    xcats(x0, levels, "busy-ness (scaling of measured Forte-1)")
 
-    def pt(i, v):
-        return (x0 + (i + 0.5) * PW / len(SIZES_B), -PH + v / top_b * PH)
+    def py(v):
+        f = (math.log10(max(v, 10.0 ** lo_e)) - lo_e) / float(hi_e - lo_e)
+        return -PH + f * PH
 
-    for arm, label, _c in ARMS:
-        for name, vals in b[arm].items():
-            pts = " -- ".join("(%.3f,%.3f)" % pt(i, v)
-                              for i, v in enumerate(vals))
-            add("\\draw[%s,opacity=0.33,line width=0.25pt] %s;"
-                % (col[arm], pts))
-        med = [d["med"] for d in pooled[arm]]
-        for i, d in enumerate(pooled[arm]):
-            if d["hi"] > d["lo"]:
-                xl, ylo = pt(i, d["lo"])
-                _x, yhi = pt(i, d["hi"])
-                add("\\draw[%s,line width=0.3pt] (%.3f,%.3f) -- (%.3f,%.3f);"
-                    % (col[arm], xl, ylo, xl, yhi))
-                for yy in (ylo, yhi):
-                    add("\\draw[%s,line width=0.3pt] (%.3f,%.3f) -- ++(0.07,0);"
-                        % (col[arm], xl - 0.035, yy))
-        pts = " -- ".join("(%.3f,%.3f)" % pt(i, v) for i, v in enumerate(med))
-        add("\\draw[%s,line width=0.8pt] %s;" % (col[arm], pts))
-        for i, v in enumerate(med):
-            p = pt(i, v)
-            add("\\fill[%s] (%.3f,%.3f) circle (0.045);" % (col[arm], p[0], p[1]))
-        last = pt(len(SIZES_B) - 1, med[-1])
-        add("\\node[anchor=west,inner sep=2pt,text=%s] at (%.3f,%.3f) "
-            "{\\tiny %s};" % (col[arm], last[0], last[1], label))
+    for e in range(lo_e, int(math.floor(hi_e)) + 1):
+        add("\\draw[gray!18,line width=0.2pt] (%.2f,%.3f) -- ++(%.2f,0);"
+            % (x0, py(10.0 ** e), PW))
+        add("\\node[anchor=east,inner sep=1pt] at (%.2f,%.3f) {\\tiny %g};"
+            % (x0 - 0.05, py(10.0 ** e), 10.0 ** e))
+        for m in (2, 5):
+            v = m * 10.0 ** e
+            if math.log10(v) < hi_e:
+                add("\\draw[gray!8,line width=0.2pt] (%.2f,%.3f) -- ++(%.2f,0);"
+                    % (x0, py(v), PW))
+    slot = PW / float(len(levels))
+    rng = random.Random(11)
+    for arm, label, _c in ARMS_B:
+        offs = -0.17 if arm == "baseline" else 0.17
+        for i, level in enumerate(levels):
+            cx = x0 + (i + 0.5) * slot + offs * slot
+            for v in dots[(level, arm)]:
+                add("\\fill[%s,opacity=0.40] (%.3f,%.3f) circle (0.030);"
+                    % (col[arm], cx + rng.uniform(-0.06, 0.06) * slot, py(v)))
+            d = stats[(level, arm)]
+            add("\\draw[%s,line width=0.6pt] (%.3f,%.3f) -- (%.3f,%.3f);"
+                % (col[arm], cx, py(d["lo"]), cx, py(d["hi"])))
+            add("\\fill[%s] (%.3f,%.3f) circle (0.055);"
+                % (col[arm], cx, py(d["mean"])))
+        add("\\node[anchor=north west,inner sep=2pt,text=%s] at (%.2f,%.3f) "
+            "{\\tiny %s};" % (col[arm], x0 + 0.06,
+                              0.0 - 0.22 * (arm == "coscheduled"), label))
     add("\\end{tikzpicture}}")
     return "\n".join(L) + "\n"
 
@@ -371,6 +412,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--braket", default="../../quantum-braket",
                     help="path to the quantum-braket repository (read only)")
+    ap.add_argument("--busyness", default="../fluence-busyness/results",
+                    help="fluence-busyness results directory (read only)")
     ap.add_argument("--tikz")
     ap.add_argument("--svg")
     ap.add_argument("--wide", action="store_true",
@@ -379,7 +422,8 @@ def main():
 
     root = os.path.abspath(args.braket)
     a, totals, by_size, n_a = panel_a(root)
-    b, backends, pooled, worst, n_b = panel_b(root)
+    levels, dots, stats, saved, censored = panel_b(os.path.abspath(
+        args.busyness))
 
     print("(a) {} gang records from 4-group/results/contention.csv".format(n_a))
     print("{:<10}{:>4}{:>21}{:>21}{:>14}{:>12}{:>12}".format(
@@ -399,26 +443,28 @@ def main():
     print("{:<6}{:>4}{:>21.0f}{:>21.0f}   node-seconds in total".format(
         "all", n_a, totals["default"], totals["fluence"]))
 
-    print("\n(b) {} runs from 2-gang/results, {} backends: {}".format(
-        n_b, len(backends), ", ".join(backends)))
-    print("{:<8}{:>5}{:>22}{:>22}{:>9}".format(
-        "pods", "n", "default med [IQR]", "Fluence med [IQR]", "ratio"))
-    for i, size in enumerate(SIZES_B):
-        d, f = pooled["default"][i], pooled["fluence"][i]
-        print("{:<8}{:>5}{:>22}{:>22}{:>8.2f}x".format(
-            size, d["n"],
-            "{:.2f} [{:.1f}-{:.1f}]".format(d["med"], d["lo"], d["hi"]),
-            "{:.2f} [{:.1f}-{:.1f}]".format(f["med"], f["lo"], f["hi"]),
-            d["med"] / f["med"]))
-    print("\nlargest single run: {} n={} idled {:.0f} s per consumer "
-          "behind a {:.0f} s device queue".format(
-              worst["backend"], worst["pods"], worst["idle"], worst["qwait"]))
+    print("\n(b) busy-ness replay, idle core-seconds per gang"
+          " ({} censored)".format(censored))
+    print("{:<8}{:>26}{:>26}{:>22}".format(
+        "level", "ungated mean [CI] med", "coscheduled mean [CI] med",
+        "saved mean / med (n)"))
+    for level in levels:
+        b = stats[(level, "baseline")]
+        f = stats[(level, "coscheduled")]
+        s = saved[level]
+        print("{:<8}{:>26}{:>26}{:>22}".format(
+            level,
+            "{:.1f} [{:.1f}-{:.1f}] {:.0f}".format(
+                b["mean"], b["lo"], b["hi"], b["med"]),
+            "{:.1f} [{:.1f}-{:.1f}] {:.0f}".format(
+                f["mean"], f["lo"], f["hi"], f["med"]),
+            "{:.1f} / {:.1f} ({})".format(s["mean"], s["med"], s["n"])))
 
     for out, fn in ((args.tikz, lambda p: open(p, "w").write(
-                        tikz(a, totals, b, backends, pooled, worst,
+                        tikz(a, totals, levels, dots, stats,
                              wide=args.wide))),
                     (args.svg, lambda p: render_svg(
-                        a, totals, b, backends, pooled, worst, p))):
+                        a, totals, levels, dots, stats, p))):
         if out:
             d = os.path.dirname(os.path.abspath(out))
             if d:
