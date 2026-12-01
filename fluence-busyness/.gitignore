@@ -1,2 +1,6 @@
 # local debug transcripts from setup.sh / run.sh, never results
 logs/
+# the raw pod JSON and sidecar logs: the on-disk record, summarized in
+# results*/summary.txt (same convention as ../busyness)
+results*/raw/
+results*/logs/
