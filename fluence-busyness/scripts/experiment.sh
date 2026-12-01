@@ -20,6 +20,7 @@ SIZE="${SIZE:-4}"            # pods per gang (1 scout/producer + SIZE-1 workers)
 SERVICE="${SERVICE:-0.1}"    # seconds per queued task ahead of us
 OVERHEAD="${OVERHEAD:-5}"    # fixed vendor wait at depth 0
 WORK="${WORK:-5}"            # seconds of classical work
+POLL="${POLL:-2}"            # sidecar poll interval (the image bakes 30)
 GRACE="${GRACE:-300}"        # per-trial slack on top of wait+work
 NAMESPACE="${NAMESPACE:-default}"
 SIDECAR="fluence-sidecar"
@@ -83,7 +84,7 @@ one_arm() { # trial depth arm
     cleanup_trial "$id"
     python3 scripts/render.py --level "$LEVEL" --trial "$trial" --arm "$arm" \
         --depth "$depth" --size "$SIZE" --service "$SERVICE" \
-        --overhead "$OVERHEAD" --work "$WORK" | k apply -f - >/dev/null \
+        --overhead "$OVERHEAD" --work "$WORK" --poll "$POLL" | k apply -f - >/dev/null \
         || { say "t$trial $arm: apply failed"; return 1; }
     wait_gang_done "$id" "$SIZE" "$timeout" || to=1
     # collect BEFORE deleting: the pod objects are the measurement
