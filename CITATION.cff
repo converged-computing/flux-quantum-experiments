@@ -1,0 +1,29 @@
+# Citation for the quantum vendor queue dataset collected in this
+# repository (queues/). Fill in the Zenodo DOIs after the first publish:
+# "doi" is the concept DOI (always the latest version); papers should
+# cite the version DOI whose MANIFEST matches their numbers.
+cff-version: 1.2.0
+message: >-
+  If you use the queue observations, cite the dataset version whose
+  MANIFEST.json matches the numbers you report.
+title: >-
+  Quantum vendor queue observations: minute-resolution queue depth,
+  pending jobs, and advertised wait across Braket, IBM, and IonQ
+type: dataset
+authors:
+  - family-names: Sochat
+    given-names: Vanessa
+    orcid: https://orcid.org/0000-0002-4387-3819
+license: MIT
+repository-code: https://github.com/converged-computing/flux-quantum-experiments
+url: https://converged-computing.org/flux-quantum-experiments/queues/plots
+doi: 10.5281/zenodo.XXXXXXX
+version: v1
+date-released: 2026-12-02
+keywords:
+  - quantum computing
+  - queue measurements
+  - scheduling
+  - Amazon Braket
+  - IBM Quantum
+  - IonQ
