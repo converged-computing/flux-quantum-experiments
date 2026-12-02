@@ -1,10 +1,10 @@
 paired busy-ness sweep: median [95% bootstrap CI] (mean), n pairs
 
-    idle: n=20  censored=0  vendor wait s: med     2.00 | held core-s baseline    72.15 cosched    49.73 | SAVED    22.43 [   22.38 ..    22.51] (mean 22.46) | release lat s med     0.00
-     x10: n=20  censored=0  vendor wait s: med     3.50 | held core-s baseline    84.09 cosched    51.23 | SAVED    32.87 [   22.51 ..   481.41] (mean 264.88) | release lat s med     0.01
-      x2: n=20  censored=0  vendor wait s: med     2.05 | held core-s baseline    72.60 cosched    49.78 | SAVED    22.82 [   22.50 ..    52.84] (mean 63.31) | release lat s med     0.01
-   today: n=20  censored=0  vendor wait s: med     2.17 | held core-s baseline    73.49 cosched    49.90 | SAVED    23.59 [   22.56 ..    68.64] (mean 47.90) | release lat s med     0.00
-      x5: n=20  censored=0  vendor wait s: med     2.00 | held core-s baseline    72.30 cosched    49.75 | SAVED    22.56 [   22.39 ..    25.10] (mean 116.60) | release lat s med     0.01
+    idle: n=20  censored=0  vendor wait s: med     2.00 | held core-s baseline    56.86 cosched    48.99 | SAVED     7.87 [    7.85 ..     7.88] (mean 7.85) | release lat s med     0.01
+     x10: n=20  censored=0  vendor wait s: med     3.50 | held core-s baseline    72.61 cosched    50.47 | SAVED    22.18 [    8.21 ..   470.18] (mean 253.83) | release lat s med     0.01
+      x2: n=20  censored=0  vendor wait s: med     2.05 | held core-s baseline    64.77 cosched    50.13 | SAVED    14.79 [    7.86 ..    42.74] (mean 52.61) | release lat s med     0.02
+   today: n=20  censored=0  vendor wait s: med     2.17 | held core-s baseline    72.55 cosched    50.57 | SAVED    21.95 [    8.13 ..    57.03] (mean 38.81) | release lat s med     0.01
+      x5: n=20  censored=0  vendor wait s: med     2.00 | held core-s baseline    56.91 cosched    49.20 | SAVED     7.93 [    7.78 ..    22.02] (mean 105.13) | release lat s med     0.02
 
 saved core-s per trial = size*(baseline span) - [size*(cosched
 span) + scout span]. Positive means coscheduling returned cores
