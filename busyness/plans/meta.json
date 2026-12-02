@@ -1,6 +1,6 @@
 {
   "device": "braket:arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1",
-  "distribution": "/opt/flux-quantum-experiments/queues/results/distribution.json",
+  "distribution": "/workspaces/flux-quantum/flux-quantum-experiments/queues/results/distribution.json",
   "levels": {
     "idle": 0.0,
     "today": 1.0,
