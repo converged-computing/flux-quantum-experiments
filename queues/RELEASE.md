@@ -55,5 +55,5 @@ the exact version its numbers came from.
 ## History
 
 - **v1** — the window the ISC paper reports: 42.19 days, 13 devices,
-  3 vendors, 653,074 rows (653,059 usable samples, 31 errors), 14
+  3 vendors, 653,074 rows (653,043 usable samples, 31 errors), 14
   October to 25 November 2026.
