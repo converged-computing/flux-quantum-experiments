@@ -25,6 +25,7 @@ OUT="${OUT:-}"
 SERVICE="${SERVICE:-0.05}"   # seconds per queued task ahead of us
 OVERHEAD="${OVERHEAD:-2}"    # fixed vendor wait at depth 0
 WORK="${WORK:-5}"            # seconds of classical work
+POLL="${POLL:-2}"            # seconds between vendor status polls, both arms
 SIZE="${SIZE:-8}"            # classical allocation size, cores
 TIMEOUT="${TIMEOUT:-900}"
 FRESH="${FRESH:-0}"
@@ -60,11 +61,11 @@ drain() {
     say "WARNING instance did not drain"
 }
 qopts() {
-    printf '{"queue_depth": %s, "service_time": %s, "base_overhead": %s}' \
-        "$1" "$SERVICE" "$OVERHEAD"
+    printf '{"queue_depth": %s, "service_time": %s, "base_overhead": %s, "poll": %s}' \
+        "$1" "$SERVICE" "$OVERHEAD" "$POLL"
 }
 
-HDR="exp,arm,level,depth,size,trial,t0,submit,priority,alloc,start,finish,scout_start,scout_finish,work_s,service,overhead,timedout"
+HDR="exp,arm,level,depth,size,trial,t0,submit,priority,alloc,start,finish,scout_start,scout_finish,work_s,service,overhead,poll,timedout"
 have_row() {
     [ -n "$OUT" ] && [ -f "$OUT" ] || return 1
     awk -F, -v a="$1" -v l="$2" -v d="$3" -v t="$4" '
@@ -119,6 +120,7 @@ print('done', s)")
         scout=$(FLUX_QUANTUM_MOCK_QUEUE="$depth" \
             FLUX_QUANTUM_MOCK_SERVICE_TIME="$SERVICE" \
             FLUX_QUANTUM_MOCK_BASE_OVERHEAD="$OVERHEAD" \
+            FLUX_QUANTUM_MOCK_POLL="$POLL" \
             flux submit --quantum-vendor mock \
             -n"$SIZE" -- sh -c "sleep $WORK; echo got \$QUANTUM_SESSION_ID" 2>"$err")
         main=$(grep -oE 'held classical job [0-9]+' "$err" | awk '{print $NF}')
@@ -134,7 +136,7 @@ print('done', s)")
         ;;
     esac
     [ "$to" = 1 ] && say "CENSORED $arm $LEVEL depth=$depth trial=$t"
-    emit "busy,$arm,$LEVEL,$depth,$SIZE,$t,$t0,$submit,$priority,$alloc,$start,$finish,$s_start,$s_finish,$WORK,$SERVICE,$OVERHEAD,$to"
+    emit "busy,$arm,$LEVEL,$depth,$SIZE,$t,$t0,$submit,$priority,$alloc,$start,$finish,$s_start,$s_finish,$WORK,$SERVICE,$OVERHEAD,$POLL,$to"
     drain
 }
 
