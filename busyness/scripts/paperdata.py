@@ -46,7 +46,7 @@ def held_per_trial(result_dir):
     for r in rows:
         pairs.setdefault((r["level"], r["trial"], r["depth"]), {})[r["arm"]] = r
     out = {}
-    for (level, _t, _d), arms in pairs.items():
+    for (level, _t, _d), arms in sorted(pairs.items()):
         b, c = arms.get("baseline"), arms.get("coscheduled")
         if not b or not c:
             continue
@@ -54,10 +54,16 @@ def held_per_trial(result_dir):
         if b["timedout"] == "1" or c["timedout"] == "1" or None in vals:
             continue
         size = float(b["size"])
+        # recorded at report_service, executed at service: the wait
+        # difference is deterministic mock-queue time (see experiment.sh),
+        # charged to the cores that sat through it
+        service = f(b["service"]) or 0
+        report = f(b.get("report_service")) or service
+        extra = (report - service) * float(_d)
         span = (f(c["scout_finish"]) or 0) - (f(c["scout_start"]) or 0)
         held = out.setdefault(level, {"baseline": [], "coscheduled": []})
-        held["baseline"].append(size * (vals[0] - vals[1]))
-        held["coscheduled"].append(size * (vals[2] - vals[3]) + max(span, 0))
+        held["baseline"].append(size * (vals[0] - vals[1]) + size * extra)
+        held["coscheduled"].append(size * (vals[2] - vals[3]) + max(span, 0) + extra)
     return out
 
 
@@ -83,7 +89,7 @@ def main(outdir, texpath):
     add("    xtick={%s}," % ",".join(str(i) for i in range(len(levels))))
     add("    xticklabels={%s}," % ", ".join(LABELS.get(l, l) for l in levels))
     add("    xmin=-0.6, xmax=%.1f," % (len(levels) - 0.4))
-    add("    xlabel={contention level (scaling of the measured Forte-1 distribution)},")
+    add("    xlabel={delay scenario (scaling of the measured Forte-1 distribution)},")
     add("    ylabel={core-seconds held per trial},")
     add("    legend style={draw=none, font=\\scriptsize, at={(0.02,0.98)}, anchor=north west},")
     add("    grid=major, grid style={black!12},")

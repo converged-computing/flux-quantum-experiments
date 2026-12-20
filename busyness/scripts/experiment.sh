@@ -22,8 +22,21 @@ export FLUX_QUANTUM_MOCK=1
 PLAN="${PLAN:?set PLAN=plans/<level>.csv}"
 LEVEL="${LEVEL:?set LEVEL=<level name>}"
 OUT="${OUT:-}"
-SERVICE="${SERVICE:-0.05}"   # seconds per queued task ahead of us
-OVERHEAD="${OVERHEAD:-2}"    # fixed vendor wait at depth 0
+SERVICE="${SERVICE:-0.05}"   # seconds per queued task the mock queue executes at
+REPORT="${REPORT:-0.8}"      # seconds per queued task the trial is recorded at:
+                             # the real device drained its deepest probed
+                             # queue at 10 tasks in under 8 seconds, 0.8 s
+                             # per task. The remaining wait (REPORT - SERVICE)
+                             # x depth is deterministic time in the mock
+                             # queue, so it is added to the record instead of
+                             # slept; analyze.py and paperdata.py apply it
+                             # from this column, never from a constant of
+                             # their own.
+OVERHEAD="${OVERHEAD:-2}"    # vendor wait at depth 0, used only when the plan
+                             # has no overhead column; plans drawn by
+                             # sample.py carry one per trial, drawn from the
+                             # measured 0.7-4 s empty-queue range, and it is
+                             # slept for real (seconds, nothing to add back)
 WORK="${WORK:-5}"            # seconds of classical work
 POLL="${POLL:-2}"            # seconds between vendor status polls, both arms
 SIZE="${SIZE:-8}"            # classical allocation size, cores
@@ -60,12 +73,12 @@ drain() {
     done
     say "WARNING instance did not drain"
 }
-qopts() {
+qopts() { # depth overhead
     printf '{"queue_depth": %s, "service_time": %s, "base_overhead": %s, "poll": %s}' \
-        "$1" "$SERVICE" "$OVERHEAD" "$POLL"
+        "$1" "$SERVICE" "$2" "$POLL"
 }
 
-HDR="exp,arm,level,depth,size,trial,t0,submit,priority,alloc,start,finish,scout_start,scout_finish,work_s,service,overhead,poll,timedout"
+HDR="exp,arm,level,depth,size,trial,t0,submit,priority,alloc,start,finish,scout_start,scout_finish,work_s,service,report_service,overhead,poll,timedout"
 have_row() {
     [ -n "$OUT" ] && [ -f "$OUT" ] || return 1
     awk -F, -v a="$1" -v l="$2" -v d="$3" -v t="$4" '
@@ -86,8 +99,8 @@ header() {
     fi
 }
 
-trial() { # arm depth trial
-    local arm="$1" depth="$2" t="$3" to=0
+trial() { # arm depth trial overhead
+    local arm="$1" depth="$2" t="$3" ohead="${4:-$OVERHEAD}" to=0
     local t0 submit priority alloc start finish s_start s_finish
     submit=""; priority=""; alloc=""; start=""; finish=""; s_start=""; s_finish=""
     if have_row "$arm" "$LEVEL" "$depth" "$t"; then
@@ -98,7 +111,7 @@ trial() { # arm depth trial
     case "$arm" in
     baseline)
         local main
-        main=$(QOPTS="$(qopts "$depth")" flux submit -n"$SIZE" \
+        main=$(QOPTS="$(qopts "$depth" "$ohead")" flux submit -n"$SIZE" \
             flux python -c "
 import os, json, time
 from flux_quantum.backends import get_backend
@@ -119,7 +132,7 @@ print('done', s)")
         err=$(mktemp)
         scout=$(FLUX_QUANTUM_MOCK_QUEUE="$depth" \
             FLUX_QUANTUM_MOCK_SERVICE_TIME="$SERVICE" \
-            FLUX_QUANTUM_MOCK_BASE_OVERHEAD="$OVERHEAD" \
+            FLUX_QUANTUM_MOCK_BASE_OVERHEAD="$ohead" \
             FLUX_QUANTUM_MOCK_POLL="$POLL" \
             flux submit --quantum-vendor mock \
             -n"$SIZE" -- sh -c "sleep $WORK; echo got \$QUANTUM_SESSION_ID" 2>"$err")
@@ -136,15 +149,15 @@ print('done', s)")
         ;;
     esac
     [ "$to" = 1 ] && say "CENSORED $arm $LEVEL depth=$depth trial=$t"
-    emit "busy,$arm,$LEVEL,$depth,$SIZE,$t,$t0,$submit,$priority,$alloc,$start,$finish,$s_start,$s_finish,$WORK,$SERVICE,$OVERHEAD,$POLL,$to"
+    emit "busy,$arm,$LEVEL,$depth,$SIZE,$t,$t0,$submit,$priority,$alloc,$start,$finish,$s_start,$s_finish,$WORK,$SERVICE,$REPORT,$ohead,$POLL,$to"
     drain
 }
 
 header
-# skip the plan header; same sampled depth for BOTH arms of a trial
-tail -n +2 "$PLAN" | while IFS=, read -r t depth _rest; do
+# skip the plan header; same sampled depth AND overhead for BOTH arms
+tail -n +2 "$PLAN" | while IFS=, read -r t depth _sd _sq ohead _rest; do
     for arm in $(shuffled baseline coscheduled); do
-        trial "$arm" "$depth" "$t" || exit 1
+        trial "$arm" "$depth" "$t" "$ohead" || exit 1
     done
 done || exit 1
 say "level $LEVEL done"
