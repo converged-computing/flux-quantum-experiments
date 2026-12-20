@@ -162,10 +162,38 @@ def gang_idle(path):
     return idle, ok
 
 
+def read_meta(results):
+    """(level, trial) -> (extra idle seconds the record carries, gang size).
+    experiment.sh executes the mock queue at meta's "service" and "overhead"
+    and records the trial at "report_service" and "report_overhead" (the
+    plan's drawn empty-queue cost): the difference is deterministic
+    mock-queue time, charged to whoever sat through it, the whole gang for
+    the baseline and the scout pod for coscheduling. Runs that predate
+    meta.csv get no addition."""
+    import csv
+
+    extras = {}
+    try:
+        with open(os.path.join(results, "meta.csv")) as f:
+            for row in csv.DictReader(f):
+                s = float(row["service"])
+                r = float(row.get("report_service") or row["service"])
+                o = float(row["overhead"])
+                ro = float(row.get("report_overhead") or row["overhead"])
+                extras[(row["level"], int(row["trial"]))] = (
+                    (r - s) * float(row["depth"]) + (ro - o),
+                    int(row["size"]),
+                )
+    except OSError:
+        pass
+    return extras
+
+
 def panel_b(results):
     """Idle core-seconds per gang, per level and arm, trials paired."""
     per = {}   # (level, arm) -> {trial: idle}
     censored = 0
+    extras = read_meta(results)
     for path in sorted(glob.glob(os.path.join(results, "raw", "*.json"))):
         level, trial, arm = os.path.basename(path)[: -len(".json")].rsplit(
             "-", 2)
@@ -173,6 +201,8 @@ def panel_b(results):
         if not ok:
             censored += 1
             continue
+        extra, size = extras.get((level, int(trial.lstrip("t"))), (0.0, 0))
+        idle += size * extra if arm == "baseline" else extra
         per.setdefault((level, arm), {})[trial] = idle
     levels = sorted({lv for lv, _ in per},
                     key=lambda l: LEVEL_ORDER.get(l, 99))
@@ -271,7 +301,7 @@ def render_svg(a, totals, levels, dots, stats, path, width=600):
     lo_e, hi_e = log_range(dots)
     frame(bx, by, "(b)", "idle per gang, core-seconds")
     xcats(bx, by, [LABEL_B.get(l, l) for l in levels],
-          "contention (scaling of measured Forte-1)")
+          "delay scenario (scaling of measured Forte-1)")
 
     def py(v):
         f = (math.log10(max(v, 10.0 ** lo_e)) - lo_e) / float(hi_e - lo_e)
@@ -375,7 +405,7 @@ def tikz(a, levels, dots, stats):
     add("    xticklabels={%s},"
         % ", ".join(LABEL_B.get(l, l) for l in levels))
     add("    xmin=-0.6, xmax=%.1f," % (len(levels) - 0.4))
-    add("    xlabel={contention (scaling of the measured Forte-1 "
+    add("    xlabel={delay scenario (scaling of the measured Forte-1 "
         "distribution)},")
     add("    ylabel={idle per gang, core-seconds},")
     add("    legend style={draw=none, font=\\scriptsize, at={(0.02,0.98)}, "
