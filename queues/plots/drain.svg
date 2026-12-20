@@ -10,15 +10,15 @@
 <text x='164.0' y='77.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='middle'>Forte-1</text>
 <text x='164.0' y='86.0' font-family='Helvetica,Arial,sans-serif' font-size='7' text-anchor='end' fill='#777777' font-weight='normal' dominant-baseline='middle'>braket</text>
 <rect x='170.0' y='90.0' width='0.2' height='18.0' fill='#D55E00' stroke='none' fill-opacity='1.0' rx='2'><title>Forte-Enterprise-1</title></rect>
-<text x='174.2' y='99.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>7.6</text>
+<text x='174.2' y='99.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>9.5</text>
 <text x='164.0' y='99.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='middle'>Forte-Enterprise-1</text>
 <text x='164.0' y='108.0' font-family='Helvetica,Arial,sans-serif' font-size='7' text-anchor='end' fill='#777777' font-weight='normal' dominant-baseline='middle'>braket</text>
 <rect x='170.0' y='112.0' width='1.1' height='18.0' fill='#D55E00' stroke='none' fill-opacity='1.0' rx='2'><title>Cepheus-1-108Q</title></rect>
 <text x='175.1' y='121.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>44.1</text>
 <text x='164.0' y='121.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='middle'>Cepheus-1-108Q</text>
 <text x='164.0' y='130.0' font-family='Helvetica,Arial,sans-serif' font-size='7' text-anchor='end' fill='#777777' font-weight='normal' dominant-baseline='middle'>braket</text>
-<rect x='170.0' y='134.0' width='0.6' height='18.0' fill='#009E73' stroke='none' fill-opacity='1.0' rx='2'><title>ibm_boston</title></rect>
-<text x='174.6' y='143.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>24.0</text>
+<rect x='170.0' y='134.0' width='1.6' height='18.0' fill='#009E73' stroke='none' fill-opacity='1.0' rx='2'><title>ibm_boston</title></rect>
+<text x='175.6' y='143.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>64.4</text>
 <text x='164.0' y='143.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='middle'>ibm_boston</text>
 <text x='164.0' y='152.0' font-family='Helvetica,Arial,sans-serif' font-size='7' text-anchor='end' fill='#777777' font-weight='normal' dominant-baseline='middle'>ibm</text>
 <rect x='170.0' y='156.0' width='1.1' height='18.0' fill='#009E73' stroke='none' fill-opacity='1.0' rx='2'><title>ibm_chicago</title></rect>
@@ -41,8 +41,8 @@
 <text x='176.6' y='253.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>102.6</text>
 <text x='164.0' y='253.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='middle'>ibm_phoenix</text>
 <text x='164.0' y='262.0' font-family='Helvetica,Arial,sans-serif' font-size='7' text-anchor='end' fill='#777777' font-weight='normal' dominant-baseline='middle'>ibm</text>
-<rect x='170.0' y='266.0' width='0.3' height='18.0' fill='#009E73' stroke='none' fill-opacity='1.0' rx='2'><title>ibm_pittsburgh</title></rect>
-<text x='174.3' y='275.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>13.0</text>
+<rect x='170.0' y='266.0' width='1.0' height='18.0' fill='#009E73' stroke='none' fill-opacity='1.0' rx='2'><title>ibm_pittsburgh</title></rect>
+<text x='175.0' y='275.0' font-family='Helvetica,Arial,sans-serif' font-size='8' text-anchor='start' fill='#333333' font-weight='normal' dominant-baseline='middle'>41.7</text>
 <text x='164.0' y='275.0' font-family='Helvetica,Arial,sans-serif' font-size='9' text-anchor='end' fill='#333333' font-weight='normal' dominant-baseline='middle'>ibm_pittsburgh</text>
 <text x='164.0' y='284.0' font-family='Helvetica,Arial,sans-serif' font-size='7' text-anchor='end' fill='#777777' font-weight='normal' dominant-baseline='middle'>ibm</text>
 <line x1='170.0' y1='44.0' x2='170.0' y2='286.0' stroke='#DDDDDD' stroke-width='0.6'/>
