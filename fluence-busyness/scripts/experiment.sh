@@ -17,8 +17,24 @@ PLAN="${PLAN:?set PLAN=../busyness/plans/<level>.csv}"
 LEVEL="${LEVEL:?set LEVEL=<level name>}"
 OUT="${OUT:-results}"
 SIZE="${SIZE:-4}"            # pods per gang (1 scout/producer + SIZE-1 workers)
-SERVICE="${SERVICE:-0.1}"    # seconds per queued task ahead of us
-OVERHEAD="${OVERHEAD:-5}"    # fixed vendor wait at depth 0
+SERVICE="${SERVICE:-0.1}"    # seconds per queued task the mock queue executes at
+REPORT="${REPORT:-0.8}"      # seconds per queued task the trial is recorded at:
+                             # the real device drained its deepest probed
+                             # queue at 10 tasks in under 8 seconds, 0.8 s
+                             # per task. The remaining wait (REPORT - SERVICE)
+                             # x depth is deterministic time in the mock
+                             # queue, added to the record instead of slept;
+                             # analyze.py applies it from meta.csv, never
+                             # from a constant of its own.
+OVERHEAD="${OVERHEAD:-5}"    # vendor wait at depth 0 the pods execute, sized
+                             # to sit above the kubelet's one-second reporting
+                             # of container times. The trial is recorded at
+                             # the plan's drawn overhead (measured 0.7-4 s
+                             # empty-queue range): the difference is
+                             # deterministic mock-queue time, carried in
+                             # meta.csv as report_overhead and applied by
+                             # analyze.py from there, never from a constant
+                             # of its own.
 WORK="${WORK:-5}"            # seconds of classical work
 POLL="${POLL:-2}"            # sidecar poll interval (the image bakes 30)
 GRACE="${GRACE:-300}"        # per-trial slack on top of wait+work
@@ -102,10 +118,18 @@ one_arm() { # trial depth arm
     return 0
 }
 
+META="$OUT/meta.csv"
+[ -s "$META" ] || echo "level,trial,depth,size,service,report_service,overhead,report_overhead" > "$META"
+note_meta() { # trial depth report_overhead
+    grep -q "^$LEVEL,$1," "$META" \
+        || echo "$LEVEL,$1,$2,$SIZE,$SERVICE,$REPORT,$OVERHEAD,$3" >> "$META"
+}
+
 rc=0
-# plan columns: trial,depth,source_depth,source_quantile
-while IFS=, read -r trial depth _rest; do
+# plan columns: trial,depth,source_depth,source_quantile,overhead
+while IFS=, read -r trial depth _sd _sq ohead _rest; do
     [ -n "$trial" ] || continue
+    note_meta "$trial" "$depth" "${ohead:-$OVERHEAD}"
     for arm in $(printf 'baseline\ncoscheduled\n' | shuf); do
         one_arm "$trial" "$depth" "$arm" || rc=1
     done
