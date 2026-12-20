@@ -106,8 +106,36 @@ def fmt(v):
     return "{:8.2f}".format(v) if v is not None else "       -"
 
 
+def read_meta(outdir):
+    """(level, trial) -> extra wait seconds the record carries beyond what
+    was slept. experiment.sh executes the mock queue at meta's "service" and
+    "overhead" and records the trial at "report_service" and
+    "report_overhead" (the plan's drawn empty-queue cost): the difference is
+    deterministic mock-queue time, charged to whoever sat through it, the
+    whole gang for the baseline and the scout pod for coscheduling. Runs
+    that predate meta.csv get no addition."""
+    import csv
+
+    extra = {}
+    try:
+        with open(os.path.join(outdir, "meta.csv")) as f:
+            for row in csv.DictReader(f):
+                s = float(row["service"])
+                r = float(row.get("report_service") or row["service"])
+                o = float(row["overhead"])
+                ro = float(row.get("report_overhead") or row["overhead"])
+                extra[(row["level"], int(row["trial"]))] = (
+                    (r - s) * float(row["depth"]) + (ro - o),
+                    int(row["size"]),
+                )
+    except OSError:
+        pass
+    return extra
+
+
 def main(outdir):
     raw = os.path.join(outdir, "raw")
+    extras = read_meta(outdir)
     trials = {}  # (level, trial) -> {arm: record}
     for path in sorted(glob.glob(os.path.join(raw, "*.json"))):
         name = os.path.basename(path)[: -len(".json")]
@@ -128,7 +156,10 @@ def main(outdir):
         if not base or not co or not base["ok"] or not co["ok"]:
             rec["censored"] += 1
             continue
-        rec["saved"].append(base["held"] - co["held"])
+        extra, size = extras.get((level, t), (0.0, 0))
+        base_held = base["held"] + size * extra
+        co_held = co["held"] + extra  # the scout pod sits through it
+        rec["saved"].append(base_held - co_held)
         if co.get("ready") and co["worker_starts"]:
             rec["lat"].append(min(co["worker_starts"]) - co["ready"])
 
