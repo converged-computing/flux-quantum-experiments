@@ -1,0 +1,30 @@
+{
+  "device": "braket:arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1",
+  "distribution": "/workspaces/flux-quantum/flux-quantum-experiments/queues/results/distribution.json",
+  "levels": {
+    "idle": 0.0,
+    "today": 1.0,
+    "x10": 10.0,
+    "x2": 2.0,
+    "x5": 5.0
+  },
+  "observations": 71676,
+  "overhead_range_s": [
+    0.7,
+    4.0
+  ],
+  "seed": 20261128,
+  "source_quantiles": {
+    "0.1": 0.0,
+    "0.25": 0.0,
+    "0.5": 1.0,
+    "0.75": 112.0,
+    "0.9": 211.0,
+    "0.99": 268.0,
+    "max": 593.0,
+    "mean": 51.43887772755176,
+    "min": 0.0,
+    "n": 71676
+  },
+  "trials": 20
+}
