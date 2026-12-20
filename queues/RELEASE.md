@@ -57,3 +57,7 @@ the exact version its numbers came from.
 - **v1** — the window the ISC paper reports: 42.19 days, 13 devices,
   3 vendors, 653,074 rows (653,043 usable samples, 31 errors), 14
   October to 25 November 2026.
+- **v2** — collection continued: 66.20 days, 13 devices, 3 vendors,
+  1,091,931 rows (1,091,899 usable samples, 32 errors), 14 October to
+  19 December 2026, cut at 20 December 00:00 UTC. ibm\_marrakesh was
+  retired partway (last observation 15 December).
