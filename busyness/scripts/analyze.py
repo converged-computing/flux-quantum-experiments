@@ -73,10 +73,18 @@ def main(paths):
                 censored += 1
                 continue
             size = float(b["size"])
-            wait = float(b["overhead"]) + float(depth) * float(b["service"])
-            bh = size * (vals[0] - vals[1])
+            # the trial executed the queue at "service" and is recorded at
+            # "report_service" (see experiment.sh): the difference in wait is
+            # deterministic mock-queue time, charged to whoever sat through
+            # it, the full allocation for the baseline, the scout's core for
+            # coscheduling. Rows without the column predate it: no addition.
+            service = float(b["service"])
+            report = f(b.get("report_service")) or service
+            extra = (report - service) * float(depth)
+            wait = float(b["overhead"]) + float(depth) * report
+            bh = size * (vals[0] - vals[1]) + size * extra
             span = (f(c["scout_finish"]) or 0) - (f(c["scout_start"]) or 0)
-            ch = size * (vals[2] - vals[3]) + max(span, 0)
+            ch = size * (vals[2] - vals[3]) + max(span, 0) + extra
             waits.append(wait)
             base_held.append(bh)
             co_held.append(ch)

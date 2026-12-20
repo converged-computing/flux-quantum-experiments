@@ -16,20 +16,22 @@ LEVELS="${LEVELS:-idle:0,today:1,x2:2,x5:5,x10:10}"
 TRIALS="${TRIALS:-20}"
 SEED="${SEED:-20261127}"
 DIST="${DIST:-../queues/results/distribution.json}"
+PLANS="${PLANS:-plans}"
+RESULTS="${RESULTS:-results}"
 
-mkdir -p results
+mkdir -p "$RESULTS"
 # plans are drawn before anything runs, from data plus a seed, and kept
 python3 scripts/sample.py --distribution "$DIST" --device "$DEVICE" \
-    --levels "$LEVELS" --trials "$TRIALS" --seed "$SEED" --out plans
+    --levels "$LEVELS" --trials "$TRIALS" --seed "$SEED" --out "$PLANS"
 
 flux resource list >/dev/null || { echo "no flux instance"; exit 1; }
 flux submit --help 2>&1 | grep -q -- --quantum-vendor \
     || { echo "flux-quantum CLI plugin is not loaded"; exit 1; }
 
-for plan in plans/*.csv; do
+for plan in "$PLANS"/*.csv; do
     level=$(basename "$plan" .csv)
-    PLAN="$plan" LEVEL="$level" OUT="results/$level.csv" \
+    PLAN="$plan" LEVEL="$level" OUT="$RESULTS/$level.csv" \
         bash scripts/experiment.sh
 done
 
-python3 scripts/analyze.py results/*.csv | tee results/summary.txt
+python3 scripts/analyze.py "$RESULTS"/*.csv | tee "$RESULTS/summary.txt"

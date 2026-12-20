@@ -6,6 +6,9 @@ queues/results/distribution.json holds every observation, sorted, per
 device. This script draws depth PLANS from those observations: each level
 is the empirical distribution of one device scaled by a factor, each trial
 is one seeded draw from it, and both arms of a trial replay the same draw.
+Each trial also draws its empty-queue cost (the wait at depth 0) uniformly
+from the measured range, 0.7-4 seconds in the drain probes, from the same
+seeded stream; it travels with the plan as the overhead column.
 The plans are written before anything runs and committed with the results,
 so the sweep is pre-registered: the depths were chosen by the 42 days of
 data and a seed, not by what made a figure look good.
@@ -60,8 +63,16 @@ def main(argv=None):
     ap.add_argument("--levels", default="idle:0,today:1,x2:2,x5:5,x10:10")
     ap.add_argument("--trials", type=int, default=20)
     ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument(
+        "--overhead",
+        default="0.7:4",
+        help="lo:hi seconds for the empty-queue cost, drawn uniformly per "
+        "trial; the default is the range the drain probes measured",
+    )
     ap.add_argument("--out", default="plans")
     args = ap.parse_args(argv)
+    lo, _, hi = args.overhead.partition(":")
+    overhead_range = (float(lo), float(hi or lo))
 
     dist = json.load(open(args.distribution))
     key = pick_device(dist["devices"], args.device)
@@ -78,6 +89,7 @@ def main(argv=None):
         "seed": args.seed,
         "trials": args.trials,
         "levels": {name: scale for name, scale in levels},
+        "overhead_range_s": list(overhead_range),
         "source_quantiles": dist["devices"][key]["quantiles"],
     }
     # one RNG for the whole plan set: adding a level later changes nothing
@@ -86,13 +98,14 @@ def main(argv=None):
     for name, scale in levels:
         path = os.path.join(args.out, "{}.csv".format(name))
         with open(path, "w") as f:
-            f.write("trial,depth,source_depth,source_quantile\n")
+            f.write("trial,depth,source_depth,source_quantile,overhead\n")
             for t in range(1, args.trials + 1):
                 base = rng.choice(values)
                 depth = int(round(base * scale))
+                cost = rng.uniform(*overhead_range)
                 f.write(
-                    "{},{},{},{:.4f}\n".format(
-                        t, depth, base, quantile_of(values, base)
+                    "{},{},{},{:.4f},{:.2f}\n".format(
+                        t, depth, base, quantile_of(values, base), cost
                     )
                 )
         print("wrote {} ({} trials, scale {})".format(path, args.trials, scale))

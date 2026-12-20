@@ -1,0 +1,11 @@
+paired busy-ness sweep: median [95% bootstrap CI] (mean), n pairs
+
+    idle: n=20  censored=0  vendor wait s: med     2.56 | held core-s baseline    72.52 cosched    50.41 | SAVED    22.03 [    8.18 ..    22.12] (mean 17.20) | release lat s med     0.00
+     x10: n=20  censored=0  vendor wait s: med    35.88 | held core-s baseline   336.57 cosched    83.46 | SAVED   253.13 [   22.18 ..  5476.89] (mean 3253.53) | release lat s med     0.01
+   today: n=20  censored=0  vendor wait s: med     2.19 | held core-s baseline    62.58 cosched    49.34 | SAVED    13.51 [   13.27 ..    22.13] (mean 253.90) | release lat s med     0.01
+      x2: n=20  censored=0  vendor wait s: med     4.59 | held core-s baseline    84.58 cosched    51.92 | SAVED    32.66 [   22.21 ..    83.47] (mean 534.55) | release lat s med     0.01
+      x5: n=20  censored=0  vendor wait s: med     6.68 | held core-s baseline   102.56 cosched    54.16 | SAVED    48.29 [   22.19 ..    87.78] (mean 1371.82) | release lat s med     0.01
+
+saved core-s per trial = size*(baseline span) - [size*(cosched
+span) + scout span]. Positive means coscheduling returned cores
+to the cluster while the vendor queue was waited out.
